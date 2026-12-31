@@ -74,3 +74,7 @@ header.top p{color:#dbe3ff;margin:6px 0 0}
 .said button{background:var(--bg)}
 .ca{display:flex;justify-content:space-between;gap:12px;border-bottom:4px solid var(--blue);padding-bottom:8px;margin-bottom:0}.ca span:last-child{white-space:nowrap}
 .two.one{grid-template-columns:1fr}.two.one button{min-height:64px;text-align:left;font-size:18px;font-weight:500}
+/* pinyin trên, Hán Việt dưới */
+.rb{display:flex;flex-wrap:wrap;gap:6px .14em}.rb .g,.rb .c{display:inline-flex}.rb .c{flex-direction:column;align-items:center}.rb i,.rb b,.rb u{font-style:normal;text-decoration:none;white-space:nowrap;line-height:1.2}.rb b{font-weight:inherit}.rb i,.rb u{padding:0 2px}.rb i{font:500 max(15px,.5em)/1.25 -apple-system,system-ui,sans-serif;color:var(--link)}.rb u{font:500 max(14px,.42em)/1.25 -apple-system,system-ui,sans-serif;color:var(--dim)}
+.zc{font-size:22px;margin:0;justify-content:center}#big .rb{justify-content:center}.two .rb{justify-content:center;margin:0}
+#big .rb i{color:#1238c9}#big .rb u{color:#4a4f5c}
