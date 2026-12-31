@@ -8,7 +8,7 @@ const PARTS={1:['Ôn câu cũ'],2:['Từ và mẫu câu mới'],3:['Nghe và tha
   b1:['Tìm chỗ trên Baidu Maps'],b2:['Chọn đường trên Baidu Maps'],b3:['Đi metro bằng Baidu Maps'],b4:['Gọi xe trên Baidu Maps'],bt:['Thi dùng Baidu Maps'],br:['Đọc lộ trình Baidu Maps'],k1:['Thanh điệu và số đếm']};
 // lịch: [ca, phút, [[phần, phút]]]. Học mới buổi sáng, gọi lại buổi trưa, thi và ôn trước khi ngủ, sáng hôm sau ôn lại
 const EVE=[['Ca chiều',90,[[4,90]]],['Ca tối',60,[[5,25],['thi',15],[7,20]]]],MOR=['Ca sáng',90,[[1,25],[2,65]]],NOON=(b,m)=>['Ca trưa',60,[[8,10],...(b?[[b,m]]:[]),[3,50-(m||0)]]];
-const WEEK={0:[['Ca tối',60,[['k1',10],[2,40],[7,10]]]],1:[['Ca sáng',90,[[2,65],['b1',25]]],NOON(),...EVE],2:[['Ca sáng',90,[[1,20],[2,45],['b2',25]]],NOON('b3',25),...EVE],3:[MOR,NOON('b4',25),...EVE],4:[MOR,NOON('bt',10),...EVE],5:[MOR,NOON('br',15),...EVE],6:[['Ca sáng',90,[[1,10],[2,35],[4,30],['thi',15]]]],7:[['Ôn nhẹ',20,[[1,20]]]]};
+const WEEK={0:[['Tối nay',60,[[2,40],['k1',10],[7,10]]]],1:[['Ca sáng',90,[[2,65],['b1',25]]],NOON(),...EVE],2:[['Ca sáng',90,[[1,20],[2,45],['b2',25]]],NOON('b3',25),...EVE],3:[MOR,NOON('b4',25),...EVE],4:[MOR,NOON('bt',10),...EVE],5:[MOR,NOON('br',15),...EVE],6:[['Ca sáng',90,[[1,10],[2,35],[4,30],['thi',15]]]],7:[['Ôn nhẹ',20,[[1,20]]]]};
 const BDAY={0:2,1:1,2:2,3:2,4:3},isB=p=>/^b/.test(p);
 // tối 31/12 có học trước thì sáng Ngày 1 mở đầu bằng gọi lại
 const DAY1B=[['Ca sáng',90,[[1,10],[2,55],['b1',25]]],...WEEK[1].slice(1)],plan=n=>n===1&&st.d[0]?.t?.[2]?DAY1B:WEEK[n];
@@ -116,7 +116,7 @@ const goal=(n,p)=>parts(n).find(x=>x[0]===p)?.[1]||0;
 const clock=(s,p,n)=>{const m=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`,g=goal(n,p);return g?`${m(s)} / ${g}:00`:m(s)};
 
 /* ---------- ngày ---------- */
-const today=()=>{const d=new Date(),a=new Date(2027,0,1);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-a)/864e5)+1};
+const today=()=>{const d=new Date(NOW()-4*HR),a=new Date(2027,0,1);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-a)/864e5)+1};
 let view={n:'home'},cur=Math.min(7,Math.max(0,today()));
 function go(n,o={}){synth?.cancel();if(rec)rec.stop();run=null;view={n,...o};render();scrollTo(0,0)}
 const TABS=[['home','Học'],['book','Sổ tay'],['stat','Tiến độ'],['set','Cài đặt']];
@@ -126,12 +126,12 @@ function render(){const f=VIEWS[view.n];const inLesson=!TABS.some(t=>t[0]===view
 const secs=(n,p)=>st.d[n]?.t?.[p]||0,mins=n=>Object.values(st.d[n]?.t||{}).reduce((a,b)=>a+b,0)/60;
 const full=n=>!nextPart(n);
 function home(){const n=cur,t=today(),d=st.d[n]||{t:{},done:{}},prev=st.d[n-1],weak=n>1&&prev?.test&&prev.test.sc<.8&&!d.done?.[1];
-  const nx=nextPart(n),ca=nx&&plan(n).find(c=>c[2].some(x=>x[0]===nx))[0].split(',')[0],left=t<1&&n!==t?(n?`Còn ${n-t} ngày nữa. Học trước cũng được.`:'Học thêm một ca tối 31/12.'):t>7?'Lộ trình đã xong. Vào ngày nào cũng luyện lại được.':n===t?(n?'Hôm nay':'Tối nay 1 tiếng, toàn từ và mẫu câu ngoài 7 ngày.'):n?`Ngày ${n}/1`:'Tối 31/12';
-  return `<header class="top"><h1>${n===7?'Ngày 7: ôn nhẹ rồi bay':n?`Ngày ${n}: ${DAYS[n]}`:'Tối 31/12: phản xạ khi nói chuyện'}</h1><p>${left}</p>
-  <div class="metro">${dayList().map(i=>`<button data-a="day" data-n="${i}" class="${i===n?'on':full(i)?'dn':''}" aria-label="${i?`Ngày ${i}`:'Tối 31/12'}: ${DAYS[i]}" ${i===n?'aria-current="true"':''}><i>${i}</i><span>${i?i+'/1':'31/12'}</span></button>`).join('')}</div>
-  <button class="go" data-a="part" data-p="${nx||(n===7?1:n?4:7)}">${nx?`${ca}: ${lc(NAME(nx))}`:n?'Luyện thêm':'Ôn thêm một lượt'}</button></header>
+  const nx=nextPart(n),ca=nx&&plan(n).find(c=>c[2].some(x=>x[0]===nx))[0].split(',')[0],left=t<1&&n!==t?(n?`Còn ${n-t} ngày nữa. Học trước cũng được.`:'Buổi mở đầu, tối 31/12.'):t>7?'Lộ trình đã xong. Vào ngày nào cũng luyện lại được.':n===t?(n?'Hôm nay':'Buổi mở đầu, 1 tiếng. Bấm nút vàng là học.'):n?`Ngày ${n}/1`:'Tối 31/12';
+  return `<header class="top"><h1>${n===7?'Ngày 7: ôn nhẹ rồi bay':n?`Ngày ${n}: ${DAYS[n]}`:(t>0?'Tối 31/12':'Tối nay')+': phản xạ khi nói chuyện'}</h1><p>${left}</p>
+  <div class="metro">${dayList().map(i=>`<button data-a="day" data-n="${i}" class="${i===n?'on':full(i)?'dn':''}" aria-label="${i?`Ngày ${i}`:'Tối 31/12'}: ${DAYS[i]}" ${i===n?'aria-current="true"':''}><i>${i||31}</i><span>${i?i+'/1':'31/12'}</span></button>`).join('')}</div>
+  <button class="go" data-a="part" data-p="${nx||(n===7?1:n?4:7)}">${nx?(n?`${ca}: ${lc(NAME(nx))}`:`${secs(0,nx)?'Học tiếp':'Bắt đầu'}: ${lc(NAME(nx))}`):n?'Luyện thêm':'Ôn thêm một lượt'}</button></header>
   ${weak?`<div style="padding-top:0"><p class="note">Bài thi ngày ${n-1} được ${Math.round(prev.test.sc*100)}%, dưới 80%. Phần ôn hôm nay hỏi lại ${prev.weak.length} chỗ yếu trước.</p></div>`:''}
-  <section>${plan(n).map(([ten,ph,ls])=>`<h2 class="ca"><span>${ten}</span><span>${hm(ph)}</span></h2><div class="legs">${ls.map(([p,g])=>{const s=secs(n,p),ok=isDone(n,p),D=days[n];
+  <section>${plan(n).map(([ten,ph,ls])=>`<h2 class="ca"><span>${n||t<1?ten:'Tối 31/12'}</span><span>${hm(ph)}</span></h2><div class="legs">${ls.map(([p,g])=>{const s=secs(n,p),ok=isDone(n,p),D=days[n];
     const sub={1:n===7?'Chỉ câu từng sai, câu sai nhiều hỏi trước':`${dueN(n)} câu đang chờ`,2:n<7?`${words(n).length} từ, ${D.pats.length} mẫu câu. Học, nhận mặt, rồi tự nói`:'',3:'Thanh 1 và thanh 4 trước, rồi nghe giá, giờ, câu đã học',4:n<7?`${D.dlgs.length} tình huống. Mỗi tình huống đáp 3 lượt, bớt gợi ý dần`:'',5:'App bốc tình huống, không hiện chữ, không gợi ý',thi:(n===6?'Gộp cả 6 ngày. ':'')+'Dưới 80% thì mai ôn chỗ yếu trước',7:`${todayWrong(n).length} câu sai trong ngày, rồi câu còn yếu`,k1:'Nghe ra 4 thanh, nghe số và giá tiền',8:'Không nhìn bài, nhớ được bao nhiêu nói bấy nhiêu',b1:'10 chữ: tìm quán, nhà vệ sinh, xem quán còn mở không',b2:'11 chữ: đi bằng gì, ít đổi tàu, ít đi bộ',b3:'12 chữ: tuyến mấy, hướng nào, xuống ga nào',b4:'12 chữ: xem giá, điểm đón, nút nào là gọi xe thật',bt:'3 nhiệm vụ, không gợi ý. Đạt từ 80%',br:'10 câu trên thẻ lộ trình, rồi chạm nhanh 20 nút'}[p];
     return `<button data-a="part" data-p="${p}"><b>${p==='thi'&&n===6?'Thi tổng hợp':NAME(p)}</b><em>${p==='thi'&&ok?Math.round(d.test.sc*100)+'%':(ok?'Xong, ':'')+(s/60|0)+'/'+g+' phút'}</em><span>${sub}</span><div class="bar"><i class="${ok?'f':''}" style="width:${ok&&p==='thi'?100:Math.min(100,s/g/.6)}%"></i></div></button>`}).join('')}</div>`).join('')}
   <p class="dim">Dừng lúc nào cũng được, từng câu đã lưu.${memOnly?' <b>Trình duyệt đang chặn lưu trên máy: hãy xuất dữ liệu trước khi đóng.</b>':''}</p></section>`}
@@ -332,9 +332,9 @@ function recall(n,p,ids,none,msg){const q=ids.map(say).filter(Boolean);if(!q.len
 const part7=n=>{const w=todayWrong(n).slice(0,60);recall(n,7,[...w,...met(n).filter(i=>!w.includes(i))].slice(0,60),'Hôm nay chưa học câu nào để ôn.','Xong. Ngủ đi, sáng mai gọi lại lần nữa')};
 const part8=n=>recall(n,8,met(n).slice(0,40),'Chưa có gì để gọi lại. Học từ và mẫu câu mới trước đã.','Gọi lại xong');
 /* ---------- phần 3 ---------- */
-function part3(n,sq,o={}){const seq=sq||['pair','price','mean','dict','time','pair','mean','dict','tone','price','mean','dict','room'],back=[];let i=0,wait=null;
-  open({day:n,part:3,...o,again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}if(sq&&i>=36)return back.shift();const k=i<8?(i++,'tone'):seq[i++%seq.length],q=gen(k,n),h=q.t==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
-    if(h&&!Object.values(st.d).some(d=>d.hw?.[h])){(day(n).hw??={})[h]=1;wait=q;return {t:'how',h,q}}return q},end(){if(sq)finishPart(0,'k1',`Đúng ${S.sum}/${S.cnt} điểm.`)}})}
+function part3(n,sq,o={}){const seq=sq||['pair','price','mean','dict','time','pair','mean','dict','tone','price','mean','dict','room'],back=[];let i=sq?day(0).k1||0:0,wait=null;if(sq&&i>=36)i=0;
+  open({day:n,part:3,...o,...(sq&&{left:()=>`${Math.min(i,36)}/36`}),again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}if(sq&&i>=36)return back.shift();const k=i<8?(i++,'tone'):seq[i++%seq.length];if(sq)day(0).k1=i-1;const q=gen(k,n),h=q.t==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
+    if(h&&!Object.values(st.d).some(d=>d.hw?.[h])){(day(n).hw??={})[h]=1;wait=q;return {t:'how',h,q}}return q},end(){if(!sq)return;day(0).k1=0;finishPart(0,'k1',`Đúng ${S.sum}/${S.cnt} điểm.`)}})}
 const partK1=()=>part3(0,['tpair','price','tone','npair','price'],{slot:'k1'});
 /* ---------- phần 4 ---------- */
 VIEWS.dlgs=()=>{const n=view.day;return `<div class="lesson"><div class="row"><button data-a="tab" data-k="home">Về</button><b>${secs(n,4)/60|0}/${goal(n,4)} phút</b><span></span></div></div><section><h2>Chọn tình huống</h2><p class="dim">Nghe bài mẫu, rồi đáp 3 lượt liền: có gợi ý, chỉ chữ Hán, chỉ nghe. Có chỗ sẽ khác bài mẫu. Câu hỏi hai ý phải đáp đủ hai.</p><div class="legs">${days[n].dlgs.map((g,i)=>{const b=day(n).dl?.[i];return `<button data-a="dlg" data-i="${i}"><b>${g.t}</b><em>${b!=null?`${Math.round(b*100)}%, ${day(n).dr?.[i]||1}/3 lượt`:''}</em><span>${g.b}</span></button>`}).join('')}</div>${days[n].dlgs.every((_,i)=>day(n).dl?.[i]!=null)?`<p><button class="go" data-a="done4">Xong phần này</button></p>`:''}</section>`};
