@@ -209,6 +209,18 @@ const box=(ph,num)=>num?`<input id="ans" type="text" inputmode="${num}" autocomp
 const check=`<div class="row" style="margin-top:12px"><button class="go" data-a="check">Chấm</button><button class="txt" data-a="giveup">Không biết, xem đáp án</button></div>`;
 const PH='Gõ chữ Hán hoặc pinyin';
 function said(a,lv){return `<div class="said">${lv===3?'<p class="dim">Chỉ nghe. Mức này không hiện chữ.</p>':lv===1?rb(a.z,a.p):`<p class="zh" lang="zh-CN">${esc(a.z)}</p>`}${lv===1?`<p class="vi">${esc(a.v)}</p>`:''}${ears(a.z)}</div>`}
+/* từ nào xuất hiện lần đầu ở mẫu câu hay hội thoại nào thì dạy ngay trước đó. Chỉ tính là đã biết: câu nền, từ mới, từ trong mẫu câu */
+const ITW={};for(const d of days)for(const x of d.items)if(x.k==='w')ITW[x.z]=x.v;for(const l of DATA.bm.l)for(const x of l.x)ITW[x.z]??=x.v;
+const wd=([w,p])=>{const v=DATA.tu[w]||ITW[w],q={'不':'bù','一':'yī'}[w]||p;return {z:w,p:/^[A-ZĐ]/.test(DATA.tu[w]||'')?q[0].toUpperCase()+q.slice(1):q,v:v[0].toUpperCase()+v.slice(1)}};
+const wordsOf=(L,known=new Set())=>{const r=[],s=new Set(known);for(const x of L)for(const a of x.w)if(HAN.test(a[0])&&!s.has(a[0])){s.add(a[0]);r.push(wd(a))}return r};
+const patAt=(g,N,P)=>Math.round((g+1)*P/N); // hết cụm g thì đã học bao nhiêu mẫu câu
+let NW;function newW(){if(NW)return NW;NW={p:{},d:{}};const K=new Set(days[0].items.flatMap(x=>x.w.map(a=>a[0])));
+  for(let n=1;n<=6;n++){const W=words(n),P=days[n].pats,N=Math.ceil(W.length/4);let pi=0;
+    for(let g=0;g<N;g++){W.slice(g*4,g*4+4).forEach(x=>K.add(x.z));for(const e=patAt(g,N,P.length);pi<e;pi++){const r=NW.p[n+'_'+pi]=wordsOf(P[pi].s,K);r.forEach(x=>K.add(x.z))}}
+    days[n].dlgs.forEach((g,i)=>{NW.d[n+'_'+i]=wordsOf(g.x.flat().flatMap(a=>[a,a.u]),K)})}
+  return NW}
+const wl=L=>`<div class="list wl">${L.map(x=>`<button data-a="say" data-z="${esc(x.z)}">${rb(x.z,x.p)}<span>${esc(x.v)}</span></button>`).join('')}</div>`;
+const mcX=q=>q.x||ITEM[q.mid];
 // câu ví dụ cho từ: câu viết riêng, không có thì câu ngắn nhất trong bài có từ đó
 const EXC={};
 function exOf(x){if(x.id in EXC)return EXC[x.id];const d0=ITEM[x.id].d,D=[d0,...[1,2,3,4,5,6].filter(k=>k!==d0)];let r=DATA.ex[x.z];
@@ -225,9 +237,10 @@ function HOW({h,q}){const K='<p class="kind">Học cách nghe trước</p>';
 const pairTag=q=>({'Thanh điệu':'tone','Số hay lẫn':q.o[0][0]==='十二'?'12-20':'num','Cốc hay chai':'bp-coc'}[q.g]||q.g);
 function ask(q){const lv=S.exam?0:st.h.lv;
   switch(q.t){
-  case 'teach':{const x=q.x,e=x.k==='w'&&exOf(x);return `<p class="kind">${q.lab||'Học từ mới'}</p>${rb(x.z,x.p)}<p class="vi">${x.v}</p>${x.n?`<p class="why">${x.n}</p>`:''}${ears(x.z)}${e?`<h3 style="margin-top:18px">Trong câu</h3><div class="list ex">${line(e)}</div>`:''}${recBox(x.z)}<button class="go" data-a="next">Tiếp</button>`}
+  case 'teach':{const x=q.x,e=x.k==='w'&&exOf(x);return `<p class="kind">${q.lab||'Học từ mới'}</p>${rb(x.z,x.p)}<p class="vi">${x.v}</p>${x.n?`<p class="why">${x.n}</p>`:''}${ears(x.z)}${x.k==='c'?`<h3 style="margin-top:18px">Từng từ</h3>${wl(wordsOf([x]))}`:''}${e?`<h3 style="margin-top:18px">Trong câu</h3><div class="list ex">${line(e)}</div>`:''}${recBox(x.z)}<button class="go" data-a="next">Tiếp</button>`}
   case 'pat':{const p=q.p;return `<p class="kind">${q.lab||'Học mẫu câu mới'}</p>${rb(p.t.z,p.t.p)}<p class="vi">${p.t.v}</p><p class="why">${p.n}</p><h3 style="margin-top:20px">Thay chỗ trống, được ${p.s.length} câu</h3><p class="dim">Bấm từng câu để nghe, đọc theo.</p><div class="list ex">${p.s.map(line).join('')}</div>${recBox(p.s[0].z)}<button class="go" data-a="next">Đã hiểu, luyện thôi</button>`}
-  case 'mc':{const x=ITEM[q.mid];return `<p class="kind">${q.lab||'Nghĩa là gì?'}</p>${rb(x.z,x.p)}${ears(x.z)}<div class="two one mc">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`}
+  case 'voc':return `<p class="kind">${q.lab}</p><h2 style="margin-top:10px">Học ${q.L.length} từ này trước</h2><p class="dim">Bấm từng từ để nghe, đọc theo. Mẫu câu sắp học dùng mấy từ này.</p>${wl(q.L)}<button class="go" data-a="next">Thuộc mặt rồi, tiếp</button>`;
+  case 'mc':{const x=mcX(q);return `<p class="kind">${q.lab||'Nghĩa là gì?'}</p>${rb(x.z,x.p)}${ears(x.z)}<div class="two one mc">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`}
   case 'how':return HOW(q)+'<button class="go" data-a="next">Đã hiểu, nghe thử</button>';
   case 'say':{const x=ITEM[q.id];return `<p class="kind">${q.lab||(x.k==='w'?'Từ này nói sao?':'Nói câu này bằng tiếng Trung')}</p><p class="q">${x.v}</p>${lv?strip(x,lv)+(lv<3?ears(x.z):''):''}${box(PH)}${check}${lv?lvBar():''}`}
   case 'u':{const x=ITEM[q.id];return `${S.past?.length?'':`<p class="kind">${x.b}</p>`}${S.exam||S.rl?said(x.said,3):lvBar()+said(x.said,lv)}<p class="q">${x.q}</p>${box(PH)}${check}`}
@@ -239,7 +252,7 @@ function ask(q){const lv=S.exam?0:st.h.lv;
   case 'mean':return `<p class="kind">Nghe một lần, người ta vừa nói gì?</p>${ears(q.z)}<div class="two one">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
   case 'tone':return `<p class="kind">Thanh mấy?</p><p class="q">${G.plain(q.p)}</p>${ears(q.z)}<div class="two">${['1 ngang cao','2 đi lên','3 xuống thấp','4 giáng mạnh'].map((o,i)=>`<button data-a="opt" data-i="${i}" style="min-height:72px">${o}</button>`).join('')}</div>`;
   }}
-const autoplay=q=>{const z=q.t==='u'?ITEM[q.id].said.z:q.t==='dict'?q.it.z:q.t==='say'?(S.exam?null:ITEM[q.id].z):q.t==='teach'?q.x.z:q.t==='mc'?ITEM[q.mid].z:q.t==='how'?null:q.t==='bt'||q.t==='read'?ITEM[q.id].z:q.t==='tap'&&q.lv===1?ITEM[q.id].z:q.t==='pat'?q.p.s[0].z:q.z;if(z)speak(z)};
+const autoplay=q=>{const z=q.t==='u'?ITEM[q.id].said.z:q.t==='dict'?q.it.z:q.t==='say'?(S.exam?null:ITEM[q.id].z):q.t==='teach'?q.x.z:q.t==='mc'?mcX(q).z:q.t==='how'||q.t==='voc'?null:q.t==='bt'||q.t==='read'?ITEM[q.id].z:q.t==='tap'&&q.lv===1?ITEM[q.id].z:q.t==='pat'?q.p.s[0].z:q.z;if(z)speak(z)};
 function parseNum(r,q){r=r.trim().toLowerCase();if(q.t==='price')return Math.abs(parseFloat(r.replace(',','.').replace(/[^\d.]/g,''))-q.v)<.001;
   if(q.t==='room')return r.replace(/\D/g,'')===q.v;
   let m=r.match(/^(\d{1,2})\s*[:h.,giờ\s-]+\s*(\d{1,2})?/)||r.match(/^(\d{1,2})(\d{2})$/)||r.match(/^(\d{1,2})()$/);if(!m)return false;return (+m[1])%12===q.h%12&&(+(m[2]||0))===q.m}
@@ -283,14 +296,18 @@ function part1(n){const q0=queue(n),nw=q0.filter(x=>x.t==='say'&&ITEM[x.id].k===
     end(){finishPart(n,1,`Hết câu tới hạn: đúng ${S.sum}/${S.cnt} điểm.`)}})}
 /* ---------- phần 2 ---------- */
 // mỗi cụm 4 từ: học từ → nhận mặt → tự nói → học mẫu câu → nhận nghĩa → tự nói
-const sKey=x=>x.t+':'+(x.t==='mc'?x.mid:x.id||x.x?.id||x.p.t.z);
+const sKey=x=>x.t+':'+(x.t==='voc'?x.L[0].z:x.t==='mc'?x.mid||'='+x.x.z:x.id||x.x?.id||x.p.t.z);
 function steps(n){const W=words(n),P=days[n].pats,N=Math.ceil(W.length/4),r=[];let pi=0;
   const mc=(id,L,lab)=>{const v=ITEM[id].v,o=shuf([v,...shuf([...new Set(L.map(y=>y.v))].filter(y=>y!==v)).slice(0,2)]);return {t:'mc',mid:id,o,k:o.indexOf(v),lab}};
+  const mw=(x,L,o0,g)=>{const o=shuf([x.v,...shuf([...new Set(L.map(y=>y.v))].filter(v=>v!==x.v)).concat(o0.filter(v=>v!==x.v&&!L.some(y=>y.v===v))).slice(0,2)]);return {t:'mc',x,o,k:o.indexOf(x.v),g}};
+  const spare=wordsOf(days[0].items).map(x=>x.v);
   for(let g=0;g<N;g++){const c=W.slice(g*4,g*4+4),u=`Cụm ${g+1}/${N}. `,pool=c.length>2?c:W.slice(-4);
     c.forEach((x,i)=>r.push({t:'teach',x,lab:`${u}Học từ mới ${i+1}/${c.length}`}));
     for(const x of [...c].reverse())r.push(mc(x.id,pool,u+'Nhận mặt: nghĩa là gì?'));
     for(const x of [...c.slice(1),c[0]])r.push({t:'say',id:x.id,lab:u+'Từ này nói sao?'});
-    for(const e=Math.round((g+1)*P.length/N);pi<e;pi++){const p=P[pi];r.push({t:'pat',p,lab:u+'Học mẫu câu mới'},mc((p.s[1]||p.s[0]).id,p.s,u+'Câu này nghĩa là gì?'));
+    for(const e=patAt(g,N,P.length);pi<e;pi++){const p=P[pi],V=newW().p[n+'_'+pi],pz=p.t.z;
+      for(let i=0;i<V.length;){const left=V.length-i,L=V.slice(i,i+(left>6&&left<9?Math.ceil(left/2):6));i+=L.length;r.push({t:'voc',L,g:pz,lab:u+'Từ dùng trong mẫu câu sắp học'},...shuf(L).map(x=>({...mw(x,L,spare,pz),lab:u+'Nhận mặt: nghĩa là gì?'})))}
+      r.push({t:'pat',p,lab:u+'Học mẫu câu mới'},mc((p.s[1]||p.s[0]).id,p.s,u+'Câu này nghĩa là gì?'));
       for(const s of p.s.slice(1))r.push({t:'say',id:s.id,lab:u+'Dùng mẫu vừa học, nói câu này'});r.push({t:'say',id:p.s[0].id,lab:u+'Dùng mẫu vừa học, nói câu này'})}}
   return r}
 // tiến độ đếm theo từng bước (sn). Bản cũ đếm theo số thứ tự (p2, p2b): quy đổi một lần
@@ -300,7 +317,7 @@ function osteps(n,old){const d=days[n],r=[],W=old?d.items:words(n),P=d.pats;let 
 function done2(n){const d=day(n);if(d.sn)return d.sn;const K=[];
   if(n===2||n===4){const a=d.p2?osteps(n,1).slice(0,d.p2):[];K.push(...a,...osteps(n).filter(k=>!a.includes(k)).slice(0,d.p2b||0))}else K.push(...osteps(n).slice(0,d.p2||0));
   d.sn={};for(const k of K){d.sn[k]=1;if(k.startsWith('say:'))d.sn['mc:'+k.slice(4)]=1}return d.sn}
-function part2(n){const D=done2(n),full=steps(n),all=full.filter(x=>!D[sKey(x)]),N=full.length,re=[];let i=0,on=false;if(!all.length)return drill(n);
+function part2(n){const D=done2(n),full=steps(n),all=full.filter(x=>!D[sKey(x)]&&!(x.g&&D['pat:'+x.g])),N=full.length,re=[];let i=0,on=false;if(!all.length)return drill(n);
   open({day:n,part:2,left:()=>`${Math.min(N-all.length+i+1,N)}/${N}`,again:(x,s)=>{if(!x.re)re.push({q:{...x,chips:null,re:1},at:S.i+(s?6:3)})},
     next(){if(on){D[sKey(all[i])]=1;i++;on=false;save()}const k=re.findIndex(y=>y.at<=S.i||i>=all.length);if(k>=0)return re.splice(k,1)[0].q;const q=all[i];on=!!q;return q&&{...q}},
     end(){save();finishPart(n,2,`Xong ${N} bước: đúng ${S.sum}/${S.cnt} điểm.`)}})}
@@ -315,7 +332,7 @@ function part3(n){const seq=['pair','price','mean','dict','time','pair','mean','
 /* ---------- phần 4 ---------- */
 VIEWS.dlgs=()=>{const n=view.day;return `<div class="lesson"><div class="row"><button data-a="tab" data-k="home">Về</button><b>${secs(n,4)/60|0}/${goal(n,4)} phút</b><span></span></div></div><section><h2>Chọn tình huống</h2><p class="dim">Lần đầu nghe bài mẫu đã. Lúc đáp thật, có chỗ sẽ đổi khác. Câu hỏi hai ý phải đáp đủ hai.</p><div class="legs">${days[n].dlgs.map((g,i)=>{const b=day(n).dl?.[i];return `<button data-a="dlg" data-i="${i}"><b>${g.t}</b><em>${b!=null?Math.round(b*100)+'%':''}</em><span>${g.b}</span></button>`}).join('')}</div>${days[n].dlgs.every((_,i)=>day(n).dl?.[i]!=null)?`<p><button class="go" data-a="done4">Xong phần này</button></p>`:''}</section>`};
 // bài mẫu: nghe trọn đoạn, đọc theo, rồi mới tự đáp
-VIEWS.pre=()=>{const n=view.day,g=days[n].dlgs[view.i];return `<div class="lesson"><div class="row"><button data-a="part" data-p="4">Về</button><b>Bài mẫu</b><span></span></div></div><section><h2>${g.t}</h2><p>${g.b}</p><p class="dim">Nghe và đọc theo từng câu, chú ý câu của bạn.</p><button data-a="preall">Nghe cả đoạn</button>${g.x.map(v=>{const a=v[0];return `<div class="said">${line(a)}</div><div class="said mine">${line(a.u)}</div>`}).join('')}<p><button class="go" data-a="dgo" data-i="${view.i}">Giờ tới lượt mình</button></p></section>`};
+VIEWS.pre=()=>{const n=view.day,g=days[n].dlgs[view.i];return `<div class="lesson"><div class="row"><button data-a="part" data-p="4">Về</button><b>Bài mẫu</b><span></span></div></div><section><h2>${g.t}</h2><p>${g.b}</p><p class="dim">Xem từ mới trước, rồi nghe và đọc theo từng câu, chú ý câu của bạn.</p>${(L=>L.length?`<h3>Từ mới trong đoạn này</h3>${wl(L)}<h3 style="margin-top:24px">Cả đoạn</h3>`:'')(newW().d[n+'_'+view.i])}<button data-a="preall">Nghe cả đoạn</button>${g.x.map(v=>{const a=v[0];return `<div class="said">${line(a)}</div><div class="said mine">${line(a.u)}</div>`}).join('')}<p><button class="go" data-a="dgo" data-i="${view.i}">Giờ tới lượt mình</button></p></section>`};
 async function preall(){const v=view;for(const b of document.querySelectorAll('.said button')){if(view!==v)return;document.querySelectorAll('.said.now').forEach(e=>e.classList.remove('now'));const p=b.closest('.said');p.classList.add('now');p.scrollIntoView({block:'center',behavior:'smooth'});await speak(b.dataset.z)}}
 // đóng vai: ưu tiên tình huống điểm thấp, chưa đóng; chọn biến thể chưa gặp lần trước
 function role(n){const d=day(n),r=d.rl??={},i=days[n].dlgs.map((_,i)=>i).sort((a,b)=>(r[a]||0)-(r[b]||0)||(d.dl?.[a]??1)-(d.dl?.[b]??1)||Math.random()-.5)[0];r[i]=(r[i]||0)+1;dialog(n,i,1)}
@@ -523,7 +540,7 @@ const ACT={
  next:()=>next(),check:()=>{const v=$('#ans').value;if(!v.trim())return toast('Gõ câu trả lời đã.');grade(v)},
  giveup:()=>{const q=S.q,x=q.t==='dict'?q.it:ITEM[q.id];if(x)finish({s:0,tags:['word'],m:'Chưa nhớ thì xem, nói theo hai lần. Câu này sẽ quay lại.'},x,'');else grade('')},
  opt:b=>{if(S.part==='bd'){const i=+b.dataset.i;if(i!==S.q.k)b.classList.add('n');return bans(i===S.q.k,'',i===S.q.k?'':'Bạn chọn: '+S.q.o[i]+'.')}const q=S.q,i=+b.dataset.i,k=q.t==='pair'?q.i:q.k,ok=i===k;document.querySelectorAll('.two button').forEach((e,j)=>{e.disabled=true;if(j===k)e.className='y';else if(j===i)e.className='n'});
-   if(q.t==='mc'){if(!ok)return finish({s:0,tags:['word'],m:'Bạn chọn: '+q.o[i]+'. Nghe lại, đọc theo hai lần.'},ITEM[q.mid],'');S.sum++;S.cnt++;S.log.push([q,1,[]]);setTimeout(()=>{if(S.q===q&&view.n==='lesson')next()},auto);return}
+   if(q.t==='mc'){if(!ok)return finish({s:0,tags:['word'],m:'Bạn chọn: '+q.o[i]+'. Nghe lại, đọc theo hai lần.'},mcX(q),'');S.sum++;S.cnt++;S.log.push([q,1,[]]);setTimeout(()=>{if(S.q===q&&view.n==='lesson')next()},auto);return}
    const t=q.t==='read'?'bm':q.t==='mean'?'ear':q.t==='tone'?'tone':pairTag(q),x=q.t==='read'?ITEM[q.id]:q.t==='tone'||q.t==='mean'?{z:q.z,p:q.p,v:q.v||''}:{z:q.o[k][0],p:q.o[k][1],v:q.o[k][2]};finish({s:ok?1:0,tags:ok?[]:[t],m:ok?'':TG[t][1]},x,'')},
  say:b=>speak(b.dataset.z,b.dataset.slow),rec:record,mine,ab:b=>ab(b.closest('.rec').dataset.z),
  lv:b=>{st.h.lv=+b.dataset.n;st.h.w=[];save();if(view.n==='lesson'){S.q.chips=null;draw()}else render()},
@@ -557,5 +574,5 @@ document.addEventListener('compositionend',e=>{if(e.target.id==='ime')setTimeout
 document.addEventListener('input',e=>{if(e.target.id==='ime'&&!e.isComposing)imeIn(e.target);if(e.target.id==='find'){find=e.target.value.trim();$('#blist').innerHTML=blist()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='vo'){st.set.voice=t.value;save()}if(t.id==='ra'){st.set.rate=+t.value;save()}if(t.id==='imf'&&t.files[0])t.files[0].text().then(doImport)});
 render();
-window.APP={mix,nx:()=>next(),exOf,taught,done2,sKey,osteps,set auto(v){auto=v},bsteps,SIM,WS,BZ,RQ,words,idsOf,lesson,get st(){return st},set st(v){st=v},ITEM,gen,split3,rb,get S(){return S},queue,mark,steps,merge,parseNum,GAP,go,test,speak,get voices(){return voices},offline};
+window.APP={mix,newW,wordsOf,nx:()=>next(),exOf,taught,done2,sKey,osteps,set auto(v){auto=v},bsteps,SIM,WS,BZ,RQ,words,idsOf,lesson,get st(){return st},set st(v){st=v},ITEM,gen,split3,rb,get S(){return S},queue,mark,steps,merge,parseNum,GAP,go,test,speak,get voices(){return voices},offline};
 }

@@ -1,5 +1,5 @@
-// Lưu cả app vào máy, lần sau mở từ máy trước. Có bản mới thì lần mở kế tiếp mới dùng.
-const V='tt-5d2fa6e6f7',FILES=["./", "app.js", "data.js", "grade.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "off.js", "style.css"],FONT="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;800&display=swap";
+// Lưu cả app vào máy, lần sau mở từ máy trước. Có bản mới thì tải nền rồi trang tự mở lại (off.js).
+const V='tt-0a1029d83d',FILES=["./", "app.js", "data.js", "grade.js", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "off.js", "style.css"],FONT="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;800&display=swap";
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(V);
   await c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})));
   try{const r=await fetch(FONT);const css=await r.clone().text();await c.put(FONT,r);

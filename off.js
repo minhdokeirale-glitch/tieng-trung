@@ -6,4 +6,9 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.ready.then(()=>{OFFLINE.set(true,DONE);
     try{if(!localStorage.getItem('off-ok')){localStorage.setItem('off-ok','1');const t=document.getElementById('toast');t.textContent=DONE;t.className='on';setTimeout(()=>t.className='',4000)}}catch{}});
 }else OFFLINE.set(false,'Trình duyệt này không lưu app về máy được. Mở bằng Safari.');
+// có bản mới: tải nền, đang ở trang chính thì mở luôn, đang học thì đợi về trang chính
+if('serviceWorker' in navigator){const sw=navigator.serviceWorker;let had=!!sw.controller,at=Date.now();
+  const look=()=>{if(document.visibilityState==='visible'&&navigator.onLine&&Date.now()-at>6e4){at=Date.now();sw.getRegistration().then(r=>r?.update()).catch(()=>{})}};
+  document.addEventListener('visibilitychange',look);window.addEventListener('online',look);
+  sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}const t=setInterval(()=>{if(document.querySelector('.metro')){clearInterval(t);location.reload()}},1000)})}
 navigator.storage?.persist?.().catch(()=>{});
