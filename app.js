@@ -45,13 +45,19 @@ function merge(a,b){ // gộp hai máy: câu nào chấm sau thì giữ, phút l
   for(const k in o.be||{})if(!n.be?.[k]||o.be[k].at>n.be[k].at)(n.be??={})[k]=o.be[k];
   if(o.bm){const B=n.bm??={l:{}};B.l??={};for(const k in o.bm.l||{}){const p=o.bm.l[k],q=B.l[k];B.l[k]=q?{i:q.done||p.done?q.i:Math.max(q.i,p.i),done:q.done||p.done}:p}for(const k of ['test','f'])if(o.bm[k]&&(!B[k]||o.bm[k].at>B[k].at))B[k]=o.bm[k]}
   if(!n.c)n.c=o.c;return n}
-let saveT=0,busy=false,again=false,sync='Đang lưu trên máy này.',tryAt=0;
-function save(){st.u=NOW();local();clearTimeout(saveT);saveT=setTimeout(push,2500)}
+let sent='',saveT=0,busy=false,again=false,sync='Đang lưu trên máy này.',tryAt=0;
+function save(){st.u=NOW();local();if(cloud()){saveT||=setTimeout(push,3e4);return}clearTimeout(saveT);saveT=setTimeout(push,2500)}
+const cloud=()=>window.CLOUD?.user;
 function local(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch{memOnly=true}}
 // gộp bản trên tài khoản vào st tại chỗ, để bài đang học không bị đứt
 function absorb(r){const m={...fresh(),...merge(st,r)};
   if(m.r!==st.r){st=m}else{for(const k in m)if(k==='d')for(const n in m.d)Object.assign(st.d[n]??={},m.d[n]);else if(k!=='h'||r.u>st.u)st[k]=m[k]}local()}
-async function push(){if(busy){again=true;return}busy=true;
+async function push(){clearTimeout(saveT);saveT=0;if(busy){again=true;return}busy=true;
+  if(window.CLOUD?.on){try{if(cloud()){const r=await CLOUD.pull();if(r)absorb(r);const j=JSON.stringify(st);
+      if(st.u&&j!==sent){await CLOUD.push(JSON.parse(j));sent=j}
+      sync='Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi',{hour:'2-digit',minute:'2-digit'})+'.'}
+    }catch{sync=cloud()?'Chưa đồng bộ được, tiến độ vẫn lưu trên máy này. Có mạng app sẽ tự thử lại.':'Phiên đăng nhập đã hết. Đăng nhập lại để đồng bộ tiếp.'}
+    busy=false;const e=$('#sync');if(e)e.textContent=sync;if(again){again=false;return push()}return}
   try{if(!dbdoc)await connect();
     if(dbdoc){const s=await dbdoc.get();if(s.exists)absorb(JSON.parse(s.data().json)); // máy khác có thể vừa lưu
       if(st.u)await dbdoc.set({u:st.u,json:JSON.stringify(st)});sync='Đã lưu lên tài khoản Claude của bạn.'}
@@ -60,7 +66,9 @@ async function push(){if(busy){again=true;return}busy=true;
 async function connect(){if(!window.claude?.use||NOW()-tryAt<15000)return;tryAt=NOW();
   const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=db&&await user?.id();if(id)dbdoc=db.doc('data/users/'+id+'/progress')}
 push().then(()=>{theme();if(view.n==='home'||view.n==='stat')render()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);if(st.u)push()}});
+const pullNow=()=>{if(cloud()&&navigator.onLine)push().then(()=>{theme();if(view.n==='home'||view.n==='stat')render()})};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(saveT);saveT=0;if(st.u)push()}else pullNow()});
+addEventListener('online',pullNow);
 function theme(){const r=document.documentElement;if(st.set.theme){r.dataset.theme=st.set.theme}else if(theme.own){delete r.dataset.theme}theme.own=!!st.set.theme}
 theme();
 const toast=m=>{const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',2600)};
@@ -519,8 +527,13 @@ VIEWS.stat=()=>{const TOTAL=dayList().reduce((a,n)=>a+dayGoal(n),0),tot=dayList(
   <h2>Từng ngày</h2><div class="legs">${dayList().map(n=>{const m=mins(n),g=dayGoal(n),t=st.d[n]?.test;return `<button data-a="day" data-n="${n}"><b>${n?'Ngày '+n:'Tối 31/12'}</b><em>${Math.round(m)}/${g} phút</em><span>${n&&n<7?(t?`Thi ${Math.round(t.sc*100)}%`:'Chưa thi'):'Không thi'}</span><div class="bar"><i style="width:${Math.min(100,m/g*100)}%"></i></div></button>`}).join('')}</div></section>`};
 
 /* ---------- cài đặt ---------- */
+const acc=()=>cloud()?`<h2>Tài khoản</h2><p>Đang đăng nhập: <b>${esc(cloud().mail)}</b></p><p class="dim" id="sync">${sync}</p><div class="row eq"><button data-a="syncnow">Đồng bộ ngay</button><button data-a="logout">Đăng xuất</button></div>`
+:`<h2>Đăng nhập</h2><p>Đăng nhập cùng một tài khoản trên máy tính và điện thoại để học tiếp ở máy nào cũng được.</p>${CLOUD.expired?'<p class="note">Phiên đăng nhập đã hết, đăng nhập lại nhé.</p>':''}<form id="lf"><label for="lm">Email</label><input id="lm" type="email" autocomplete="username" autocapitalize="none" required><label for="lp">Mật khẩu</label><input id="lp" type="password" autocomplete="current-password" required><p id="le" class="why" role="alert"></p><p><button class="go" type="submit">Đăng nhập</button></p></form>`;
+document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();const b=e.target.querySelector('button'),er=$('#le');b.disabled=true;er.textContent='';
+  try{await CLOUD.login($('#lm').value.trim(),$('#lp').value);sent='';await push();theme();render();toast('Đã đăng nhập. Tiến độ hai máy đã gộp.')}
+  catch(x){er.textContent=x.status===400?'Sai email hoặc mật khẩu.':x.status===429?'Thử quá nhiều lần. Đợi vài phút rồi thử lại.':x.status?'Máy chủ báo lỗi '+x.status+'. Thử lại sau.':'Không nối được máy chủ. Kiểm tra mạng rồi thử lại.';b.disabled=false}});
 VIEWS.set=()=>`<header class="top"><h1>Cài đặt</h1></header><section>
-<h2>Giao diện</h2><div class="lv">${[['','Theo máy'],['light','Sáng'],['dark','Tối']].map(([k,t])=>`<button data-a="theme" data-k="${k}" class="${st.set.theme===k?'on':''}">${t}</button>`).join('')}</div>
+${window.CLOUD?.on?acc():''}<h2>Giao diện</h2><div class="lv">${[['','Theo máy'],['light','Sáng'],['dark','Tối']].map(([k,t])=>`<button data-a="theme" data-k="${k}" class="${st.set.theme===k?'on':''}">${t}</button>`).join('')}</div>
 <h2>Mức gợi ý</h2><div class="lv">${[1,2,3].map(i=>`<button data-a="lv" data-n="${i}" class="${st.h.lv===i?'on':''}">${LV[i]}</button>`).join('')}</div><p class="dim">Tự lên mức khi 10 đến 15 câu gần nhất đạt trên 80%. Muốn hạ thì bấm ở đây.</p>
 <h2>Giọng đọc</h2>${voices.length?`<label for="vo">Giọng zh-CN trên máy này</label><select id="vo"><option value="">Tự chọn giọng tốt nhất</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===st.set.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:'<p class="note">Chưa thấy giọng zh-CN trên máy này.</p>'}
 <label for="ra">Tốc độ thường</label><select id="ra">${[[.85,'Hơi chậm'],[1,'Như người thật'],[1.15,'Nhanh, kiểu tài xế vội']].map(([v,t])=>`<option value="${v}" ${+st.set.rate===v?'selected':''}>${t}</option>`).join('')}</select>
@@ -530,7 +543,7 @@ VIEWS.set=()=>`<header class="top"><h1>Cài đặt</h1></header><section>
 <h2>Trả lời bằng miệng</h2><p>Thêm bàn phím Tiếng Trung giản thể, bấm micro trên bàn phím rồi nói. iPhone nghe ra chữ nào thì app chấm chữ đó. Máy nghe ra đúng câu là dấu hiệu tốt, nhưng không phải điểm phát âm.</p>
 <h2>Dữ liệu dự phòng</h2><p class="dim">${sync}</p><div class="row eq"><button data-a="export">Xuất file</button><button data-a="copy">Chép dữ liệu</button></div>
 <label for="imf">Nhập từ file</label><input id="imf" type="file" accept=".json,application/json"><label for="imt">Hoặc dán dữ liệu đã chép</label><textarea id="imt" rows="3"></textarea><p><button data-a="import">Nhập, gộp với tiến độ hiện có</button></p>
-${window.OFFLINE?`<h2>Dùng khi không có mạng</h2><p id="off">${OFFLINE.msg}</p><p class="dim">Tiến độ chỉ nằm trên máy này. Xuất file dự phòng trước khi xoá app.</p>`:`<h2>Sổ tay khi không có mạng</h2><p>claude.ai thường không mở được ở Trung Quốc đại lục bằng mạng nội địa. Tải sổ tay thành một file, lưu vào app Tệp, mở lúc nào cũng được.</p><p><button data-a="offline">Tải sổ tay ngoại tuyến</button></p>`}
+${window.OFFLINE?`<h2>Dùng khi không có mạng</h2><p id="off">${OFFLINE.msg}</p><p class="dim">${cloud()?'Học không mạng vẫn lưu trên máy, có mạng thì tự đồng bộ.':'Tiến độ chỉ nằm trên máy này. Xuất file dự phòng trước khi xoá app.'}</p>`:`<h2>Sổ tay khi không có mạng</h2><p>claude.ai thường không mở được ở Trung Quốc đại lục bằng mạng nội địa. Tải sổ tay thành một file, lưu vào app Tệp, mở lúc nào cũng được.</p><p><button data-a="offline">Tải sổ tay ngoại tuyến</button></p>`}
 <h2>Làm lại từ đầu</h2><p><button data-a="reset">${view.sure?'Bấm lần nữa: xoá hết tiến độ':'Xoá tiến độ'}</button></p></section>`;
 async function saveFile(name,data){const d=window.claude?.use?await claude.use('downloads').catch(()=>null):null;
   if(d){try{await d.save({filename:name,data});toast('Đã đưa file sang máy.')}catch(e){toast(e.code==='declined'?'Bạn chưa đồng ý lưu file.':'Không lưu được file ở đây. Dùng nút "Chép dữ liệu" thay thế.')}return}
@@ -576,6 +589,8 @@ const ACT={
  copy:async()=>{const t=dump();try{await navigator.clipboard.writeText(t);toast('Đã chép. Dán vào Ghi chú để giữ.')}catch{const a=$('#imt');a.value=t;a.select();toast('Không tự chép được. Dữ liệu ở ô bên dưới, chọn hết rồi chép.')}},
  import:()=>{const t=$('#imt').value;t.trim()?doImport(t):toast('Dán dữ liệu vào ô trước.')},
  offline:()=>saveFile('so-tay-tieng-trung.html',offline()),
+ syncnow:()=>{sent='';push().then(()=>toast(sync))},
+ logout:async()=>{await push();await CLOUD.logout();sync='Đang lưu trên máy này.';render();toast('Đã đăng xuất. Tiến độ vẫn còn trên máy này.')},
  reset:()=>{if(!view.sure){view.sure=1;$('[data-a=reset]').textContent='Bấm lần nữa: xoá hết tiến độ';return}const {c,set,be}=st;st={...fresh(),r:NOW(),c,set,...(be&&{be})};save();go('home');toast('Đã xoá tiến độ. Thẻ của bạn vẫn còn.')}
 };
 function extra(n){const q=shuf(known(7)).sort((a,b)=>st.s[a][0]-st.s[b][0]).slice(0,40).map(say);if(!q.length)return toast('Chưa có câu nào để ôn.');open({day:n,part:1,left:()=>`còn ${q.length+1}`,next:()=>q.shift(),again:x=>q.splice(3,0,{t:x.t,id:x.id}),end(){finishPart(n,1,'Hết lượt luyện thêm.')}})}
