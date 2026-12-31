@@ -102,3 +102,4 @@ header.top p{color:#dbe3ff;margin:6px 0 0}
 .metro:has(:nth-child(8)):before{left:6.25%;right:6.25%}@media(max-width:380px){.metro:has(:nth-child(8)) i{width:38px;height:38px;line-height:30px}.metro:has(:nth-child(8)):before{top:15px}}
 
 .nav2{display:flex;gap:6px}.nav2 button{white-space:nowrap;padding-inline:12px}.lesson #cnt{white-space:nowrap}.xl{margin-top:22px}
+#q .dap button{padding:8px 14px;min-height:0;font-size:16px}#q .dap .rb{margin:0;padding:0;font-size:22px}#q .dap .rb b{font-size:22px}#q .dap .rb i,#q .dap .rb u{font-size:13px}
