@@ -4,7 +4,7 @@ const {days,book,cards,pairs}=DATA,TG=G.TAG;
 const DAYS=['Phản xạ khi nói chuyện','Nhập cảnh, số, giá, giờ','Taxi, tàu điện, Baidu Maps','Gọi món, dặn món, trả tiền','Mua sắm, mặc cả, đổi trả','Khách sạn, thuốc, sự cố','Làm quen, thi tổng hợp','Ôn câu sai rồi bay'];
 const lc=s=>s[0].toLowerCase()+s.slice(1);
 const NAME=p=>PARTS[p][0];
-const PARTS={1:['Ôn câu cũ'],2:['Từ và mẫu câu mới'],3:['Nghe và thanh điệu'],4:['Hội thoại có bất ngờ'],5:['Đóng vai, chỉ nghe'],thi:['Thi 15 câu'],7:['Ôn trước khi ngủ'],8:['Gọi lại bài buổi sáng'],
+const PARTS={1:['Ôn câu cũ'],2:['Từ và mẫu câu mới'],3:['Nghe hiểu'],4:['Hội thoại có bất ngờ'],5:['Đóng vai, chỉ nghe'],thi:['Thi 15 câu'],7:['Ôn trước khi ngủ'],8:['Gọi lại bài buổi sáng'],
   b1:['Tìm chỗ trên Baidu Maps'],b2:['Chọn đường trên Baidu Maps'],b3:['Đi metro bằng Baidu Maps'],b4:['Gọi xe trên Baidu Maps'],bt:['Thi dùng Baidu Maps'],br:['Đọc lộ trình Baidu Maps'],nd:['Nghe và đáp nhanh']};
 // lịch: [ca, phút, [[phần, phút]]]. Học mới buổi sáng, gọi lại buổi trưa, thi và ôn trước khi ngủ, sáng hôm sau ôn lại
 const EVE=[['Ca chiều',90,[[4,90]]],['Ca tối',60,[[5,25],['thi',15],[7,20]]]],MOR=['Ca sáng',90,[[1,25],[2,65]]],NOON=(b,m)=>['Ca trưa',60,[[8,10],...(b?[[b,m]]:[]),[3,50-(m||0)]]];
@@ -144,7 +144,7 @@ function home(){const n=cur,t=today(),d=st.d[n]||{t:{},done:{}},prev=st.d[n-1],w
   <button class="go" data-a="part" data-p="${nx||(n===7?1:n?4:7)}">${nx?(n?`${ca}: ${lc(NAME(nx))}`:`${secs(0,nx)?'Học tiếp':'Bắt đầu'}: ${lc(NAME(nx))}`):n?'Luyện thêm':'Ôn thêm một lượt'}</button></header>
   ${weak?`<div style="padding-top:0"><p class="note">Bài thi ngày ${n-1} được ${Math.round(prev.test.sc*100)}%, dưới 80%. Phần ôn hôm nay hỏi lại ${prev.weak.length} chỗ yếu trước.</p></div>`:''}
   <section>${plan(n).map(([ten,ph,ls])=>`<h2 class="ca"><span>${n||t<1?ten:'Tối 31/12'}</span><span>${hm(ph)}</span></h2><div class="legs">${ls.map(([p,g])=>{const s=secs(n,p),ok=isDone(n,p),D=days[n];
-    const sub={1:n===7?'Chỉ câu từng sai, câu sai nhiều hỏi trước':`${dueN(n)} câu đang chờ`,2:n<7?`${words(n).length} từ, ${D.pats.length} mẫu câu. Học, nhận mặt, rồi tự nói`:'',3:'Thanh 1 và thanh 4 trước, rồi nghe giá, giờ, câu đã học',4:n<7?`${D.dlgs.length} tình huống. Mỗi tình huống đáp 3 lượt, bớt gợi ý dần`:'',5:'App bốc tình huống, không hiện chữ, không gợi ý',thi:(n===6?'Gộp cả 6 ngày. ':'')+'Dưới 80% thì mai ôn chỗ yếu trước',7:`${todayWrong(n).length} câu sai trong ngày, rồi câu còn yếu`,nd:'16 câu người ta hay nói. Chọn câu đáp, rồi tự đáp',8:'Không nhìn bài, nhớ được bao nhiêu nói bấy nhiêu',b1:'10 chữ: tìm quán, nhà vệ sinh, xem quán còn mở không',b2:'11 chữ: đi bằng gì, ít đổi tàu, ít đi bộ',b3:'12 chữ: tuyến mấy, hướng nào, xuống ga nào',b4:'12 chữ: xem giá, điểm đón, nút nào là gọi xe thật',bt:'3 nhiệm vụ, không gợi ý. Đạt từ 80%',br:'10 câu trên thẻ lộ trình, rồi chạm nhanh 20 nút'}[p];
+    const sub={1:n===7?'Chỉ câu từng sai, câu sai nhiều hỏi trước':`${dueN(n)} câu đang chờ`,2:n<7?`${words(n).length} từ, ${D.pats.length} mẫu câu. Học, nhận mặt, rồi tự nói`:'',3:'Câu đã học, giá tiền, giờ, số phòng, âm dễ lẫn',4:n<7?`${D.dlgs.length} tình huống. Mỗi tình huống đáp 3 lượt, bớt gợi ý dần`:'',5:'App bốc tình huống, không hiện chữ, không gợi ý',thi:(n===6?'Gộp cả 6 ngày. ':'')+'Dưới 80% thì mai ôn chỗ yếu trước',7:`${todayWrong(n).length} câu sai trong ngày, rồi câu còn yếu`,nd:'16 câu người ta hay nói. Chọn câu đáp, rồi tự đáp',8:'Không nhìn bài, nhớ được bao nhiêu nói bấy nhiêu',b1:'10 chữ: tìm quán, nhà vệ sinh, xem quán còn mở không',b2:'11 chữ: đi bằng gì, ít đổi tàu, ít đi bộ',b3:'12 chữ: tuyến mấy, hướng nào, xuống ga nào',b4:'12 chữ: xem giá, điểm đón, nút nào là gọi xe thật',bt:'3 nhiệm vụ, không gợi ý. Đạt từ 80%',br:'10 câu trên thẻ lộ trình, rồi chạm nhanh 20 nút'}[p];
     return `<button data-a="part" data-p="${p}"><b>${p==='thi'&&n===6?'Thi tổng hợp':NAME(p)}</b><em>${p==='thi'&&ok?Math.round(d.test.sc*100)+'%':(ok?'Xong, ':'')+(s/60|0)+'/'+g+' phút'}</em><span>${sub}</span><div class="bar"><i class="${ok?'f':''}" style="width:${ok&&p==='thi'?100:Math.min(100,s/g/.6)}%"></i></div></button>`}).join('')}</div>`).join('')}
   <p class="dim">Dừng lúc nào cũng được, từng câu đã lưu.${memOnly?' <b>Trình duyệt đang chặn lưu trên máy: hãy xuất dữ liệu trước khi đóng.</b>':''}</p></section>`}
 
@@ -176,7 +176,7 @@ function time(){const h=rnd(1,12),H=h===2?'两':G.num(h),k=rnd(1,6);let m,z;
   return {t:'time',h,m,z:wrapT(z),c:z}}
 const wrapT=z=>pick(['我们X见。','X开门。','现在X。','X出发，别晚了。','航班改到X。']).replace('X',z);
 function room(){const f=rnd(2,28),r=rnd(1,28),v=''+f+String(r).padStart(2,'0');const z=[...v].map(c=>c==='1'?'幺':G.num(+c)).join('');return {t:'room',v,z:pick(['您的房间是X。','X号房。','尾号X，对吗？']).replace('X',z),c:z}}
-function pair(only){const [g,o]=pick(only?pairs.filter(p=>p[0]===only):pairs),i=rnd(0,1);return {t:'pair',g,o,i,z:o[i][0]}}
+function pair(only){const [g,o]=pick(only?pairs.filter(p=>p[0]===only):pairs.filter(p=>p[0]!=='Thanh điệu')),i=rnd(0,1);return {t:'pair',g,o,i,z:o[i][0]}}
 const TONES='āēīōūǖ|áéíóúǘ|ǎěǐǒǔǚ|àèìòùǜ'.split('|');
 const toneOf=o=>TONES.findIndex(s=>[...o[1]].some(c=>s.includes(c)));
 function tone(){const L=pairs.filter(p=>p[1][0][0].length===1).flatMap(p=>p[1]),H=L.filter(o=>[0,3].includes(toneOf(o))),o=pick(Math.random()<.6?H:L),k=toneOf(o);return {t:'tone',z:o[0],p:o[1],k,v:o[2]}}
@@ -365,8 +365,8 @@ function recall(n,p,ids,none,msg){const q=ids.map(say).filter(Boolean);if(!q.len
 const part7=n=>{const w=todayWrong(n).slice(0,60);recall(n,7,[...w,...met(n).filter(i=>!w.includes(i))].slice(0,60),'Hôm nay chưa học câu nào để ôn.','Xong. Ngủ đi, sáng mai gọi lại lần nữa')};
 const part8=n=>recall(n,8,met(n).slice(0,40),'Chưa có gì để gọi lại. Học từ và mẫu câu mới trước đã.','Gọi lại xong');
 /* ---------- phần 3 ---------- */
-function part3(n){const seq=['pair','price','mean','dict','time','pair','mean','dict','tone','price','mean','dict','room'],back=[];let i=0,wait=null;
-  open({day:n,part:3,again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}const k=i<8?(i++,'tone'):seq[i++%seq.length];const q=gen(k,n),h=q.t==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
+function part3(n){const seq=['mean','price','dict','mean','time','dict','pair','mean','price','dict','room'],back=[];let i=0,wait=null;
+  open({day:n,part:3,again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}const k=seq[i++%seq.length];const q=gen(k,n),h=q.t==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
     if(h&&!Object.values(st.d).some(d=>d.hw?.[h])){(day(n).hw??={})[h]=1;wait=q;return {t:'how',h,q}}return q},end(){}})}
 /* ---------- tối 31/12: nghe và đáp nhanh ---------- */
 // [câu người ta nói (cách từ), pinyin (cách từ), nghĩa, câu đáp, hai câu đáp lạc đề, cách đáp khác cũng đúng]
