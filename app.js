@@ -1,17 +1,18 @@
 {
 const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const {days,book,cards,pairs}=DATA,TG=G.TAG;
-const DAYS=['','Nhập cảnh, số, giá, giờ','Taxi, tàu điện, Baidu Maps','Gọi món, dặn món, trả tiền','Mua sắm, mặc cả, đổi trả','Khách sạn, thuốc, sự cố','Làm quen, thi tổng hợp','Ôn câu sai rồi bay'];
+const DAYS=['Phản xạ khi nói chuyện','Nhập cảnh, số, giá, giờ','Taxi, tàu điện, Baidu Maps','Gọi món, dặn món, trả tiền','Mua sắm, mặc cả, đổi trả','Khách sạn, thuốc, sự cố','Làm quen, thi tổng hợp','Ôn câu sai rồi bay'];
 const lc=s=>s[0].toLowerCase()+s.slice(1);
 const NAME=p=>PARTS[p][0];
 const PARTS={1:['Ôn câu cũ'],2:['Từ và mẫu câu mới'],3:['Nghe và thanh điệu'],4:['Hội thoại có bất ngờ'],5:['Đóng vai, chỉ nghe'],thi:['Thi 15 câu'],7:['Ôn trước khi ngủ'],8:['Gọi lại bài buổi sáng'],
-  b1:['Tìm chỗ trên Baidu Maps'],b2:['Chọn đường trên Baidu Maps'],b3:['Đi metro bằng Baidu Maps'],b4:['Gọi xe trên Baidu Maps'],bt:['Thi dùng Baidu Maps'],br:['Đọc lộ trình Baidu Maps']};
+  b1:['Tìm chỗ trên Baidu Maps'],b2:['Chọn đường trên Baidu Maps'],b3:['Đi metro bằng Baidu Maps'],b4:['Gọi xe trên Baidu Maps'],bt:['Thi dùng Baidu Maps'],br:['Đọc lộ trình Baidu Maps'],k1:['Thanh điệu và số đếm']};
 // lịch: [ca, phút, [[phần, phút]]]. Học mới buổi sáng, gọi lại buổi trưa, thi và ôn trước khi ngủ, sáng hôm sau ôn lại
 const EVE=[['Ca chiều',90,[[4,90]]],['Ca tối',60,[[5,25],['thi',15],[7,20]]]],MOR=['Ca sáng',90,[[1,25],[2,65]]],NOON=(b,m)=>['Ca trưa',60,[[8,10],...(b?[[b,m]]:[]),[3,50-(m||0)]]];
-const WEEK={1:[['Ca sáng',90,[[2,65],['b1',25]]],NOON(),...EVE],2:[['Ca sáng',90,[[1,20],[2,45],['b2',25]]],NOON('b3',25),...EVE],3:[MOR,NOON('b4',25),...EVE],4:[MOR,NOON('bt',10),...EVE],5:[MOR,NOON('br',15),...EVE],6:[['Ca sáng',90,[[1,10],[2,35],[4,30],['thi',15]]]],7:[['Ôn nhẹ',20,[[1,20]]]]};
+const WEEK={0:[['Ca tối',60,[['k1',10],[2,40],[7,10]]]],1:[['Ca sáng',90,[[2,65],['b1',25]]],NOON(),...EVE],2:[['Ca sáng',90,[[1,20],[2,45],['b2',25]]],NOON('b3',25),...EVE],3:[MOR,NOON('b4',25),...EVE],4:[MOR,NOON('bt',10),...EVE],5:[MOR,NOON('br',15),...EVE],6:[['Ca sáng',90,[[1,10],[2,35],[4,30],['thi',15]]]],7:[['Ôn nhẹ',20,[[1,20]]]]};
 const BDAY={0:2,1:1,2:2,3:2,4:3},isB=p=>/^b/.test(p);
-const plan=n=>WEEK[n];
-const parts=n=>plan(n).flatMap(c=>c[2]),dayGoal=n=>plan(n).reduce((a,c)=>a+c[1],0),TOTAL=[1,2,3,4,5,6,7].reduce((a,n)=>a+dayGoal(n),0);
+// tối 31/12 có học trước thì sáng Ngày 1 mở đầu bằng gọi lại
+const DAY1B=[['Ca sáng',90,[[1,10],[2,55],['b1',25]]],...WEEK[1].slice(1)],plan=n=>n===1&&st.d[0]?.t?.[2]?DAY1B:WEEK[n];
+const parts=n=>plan(n).flatMap(c=>c[2]),dayGoal=n=>plan(n).reduce((a,c)=>a+c[1],0),dayList=()=>today()<1||st.d[0]?[0,1,2,3,4,5,6,7]:[1,2,3,4,5,6,7];
 const isDone=(n,p)=>/^b\d/.test(p)?!!st.bm?.l?.[p[1]]?.done:p==='bt'?!!st.bm?.test:p==='thi'?!!st.d[n]?.test:!!st.d[n]?.done?.[p],nextPart=n=>parts(n).map(x=>x[0]).find(p=>!isDone(n,p));
 const hm=m=>m<60?m+' phút':(m/60|0)+' tiếng'+(m%60?' '+m%60:'');
 const NOW=()=>Date.now(),MIN=6e4,HR=36e5;
@@ -116,7 +117,7 @@ const clock=(s,p,n)=>{const m=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`,g=g
 
 /* ---------- ngày ---------- */
 const today=()=>{const d=new Date(),a=new Date(2027,0,1);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-a)/864e5)+1};
-let view={n:'home'},cur=Math.min(7,Math.max(1,today()));
+let view={n:'home'},cur=Math.min(7,Math.max(0,today()));
 function go(n,o={}){synth?.cancel();if(rec)rec.stop();run=null;view={n,...o};render();scrollTo(0,0)}
 const TABS=[['home','Học'],['book','Sổ tay'],['stat','Tiến độ'],['set','Cài đặt']];
 function render(){const f=VIEWS[view.n];const inLesson=!TABS.some(t=>t[0]===view.n);app.className=inLesson?'full':'';app.innerHTML=f();
@@ -125,13 +126,13 @@ function render(){const f=VIEWS[view.n];const inLesson=!TABS.some(t=>t[0]===view
 const secs=(n,p)=>st.d[n]?.t?.[p]||0,mins=n=>Object.values(st.d[n]?.t||{}).reduce((a,b)=>a+b,0)/60;
 const full=n=>!nextPart(n);
 function home(){const n=cur,t=today(),d=st.d[n]||{t:{},done:{}},prev=st.d[n-1],weak=n>1&&prev?.test&&prev.test.sc<.8&&!d.done?.[1];
-  const nx=nextPart(n),ca=nx&&plan(n).find(c=>c[2].some(x=>x[0]===nx))[0].split(',')[0],left=t<1?`Còn ${1-t} ngày nữa bắt đầu. Học trước cũng được.`:t>7?'Lộ trình đã xong. Vào ngày nào cũng luyện lại được.':n===t?'Hôm nay':`Ngày ${n}/1`;
-  return `<header class="top"><h1>${n===7?'Ngày 7: ôn nhẹ rồi bay':`Ngày ${n}: ${DAYS[n]}`}</h1><p>${left}</p>
-  <div class="metro">${DAYS.slice(1).map((x,i)=>`<button data-a="day" data-n="${i+1}" class="${i+1===n?'on':full(i+1)?'dn':''}" aria-label="Ngày ${i+1}: ${x}" ${i+1===n?'aria-current="true"':''}><i>${i+1}</i><span>${i+1}/1</span></button>`).join('')}</div>
-  <button class="go" data-a="part" data-p="${nx||(n===7?1:4)}">${nx?`${ca}: ${lc(NAME(nx))}`:'Luyện thêm'}</button></header>
+  const nx=nextPart(n),ca=nx&&plan(n).find(c=>c[2].some(x=>x[0]===nx))[0].split(',')[0],left=t<1&&n!==t?(n?`Còn ${n-t} ngày nữa. Học trước cũng được.`:'Học thêm một ca tối 31/12.'):t>7?'Lộ trình đã xong. Vào ngày nào cũng luyện lại được.':n===t?(n?'Hôm nay':'Tối nay 1 tiếng, toàn từ và mẫu câu ngoài 7 ngày.'):n?`Ngày ${n}/1`:'Tối 31/12';
+  return `<header class="top"><h1>${n===7?'Ngày 7: ôn nhẹ rồi bay':n?`Ngày ${n}: ${DAYS[n]}`:'Tối 31/12: phản xạ khi nói chuyện'}</h1><p>${left}</p>
+  <div class="metro">${dayList().map(i=>`<button data-a="day" data-n="${i}" class="${i===n?'on':full(i)?'dn':''}" aria-label="${i?`Ngày ${i}`:'Tối 31/12'}: ${DAYS[i]}" ${i===n?'aria-current="true"':''}><i>${i}</i><span>${i?i+'/1':'31/12'}</span></button>`).join('')}</div>
+  <button class="go" data-a="part" data-p="${nx||(n===7?1:n?4:7)}">${nx?`${ca}: ${lc(NAME(nx))}`:n?'Luyện thêm':'Ôn thêm một lượt'}</button></header>
   ${weak?`<div style="padding-top:0"><p class="note">Bài thi ngày ${n-1} được ${Math.round(prev.test.sc*100)}%, dưới 80%. Phần ôn hôm nay hỏi lại ${prev.weak.length} chỗ yếu trước.</p></div>`:''}
   <section>${plan(n).map(([ten,ph,ls])=>`<h2 class="ca"><span>${ten}</span><span>${hm(ph)}</span></h2><div class="legs">${ls.map(([p,g])=>{const s=secs(n,p),ok=isDone(n,p),D=days[n];
-    const sub={1:n===7?'Chỉ câu từng sai, câu sai nhiều hỏi trước':`${dueN(n)} câu đang chờ`,2:n<7?`${words(n).length} từ, ${D.pats.length} mẫu câu. Học, nhận mặt, rồi tự nói`:'',3:'Thanh 1 và thanh 4 trước, rồi nghe giá, giờ, câu đã học',4:n<7?`${D.dlgs.length} tình huống. Mỗi tình huống đáp 3 lượt, bớt gợi ý dần`:'',5:'App bốc tình huống, không hiện chữ, không gợi ý',thi:(n===6?'Gộp cả 6 ngày. ':'')+'Dưới 80% thì mai ôn chỗ yếu trước',7:`${todayWrong(n).length} câu sai trong ngày, rồi câu còn yếu`,8:'Không nhìn bài, nhớ được bao nhiêu nói bấy nhiêu',b1:'10 chữ: tìm quán, nhà vệ sinh, xem quán còn mở không',b2:'11 chữ: đi bằng gì, ít đổi tàu, ít đi bộ',b3:'12 chữ: tuyến mấy, hướng nào, xuống ga nào',b4:'12 chữ: xem giá, điểm đón, nút nào là gọi xe thật',bt:'3 nhiệm vụ, không gợi ý. Đạt từ 80%',br:'10 câu trên thẻ lộ trình, rồi chạm nhanh 20 nút'}[p];
+    const sub={1:n===7?'Chỉ câu từng sai, câu sai nhiều hỏi trước':`${dueN(n)} câu đang chờ`,2:n<7?`${words(n).length} từ, ${D.pats.length} mẫu câu. Học, nhận mặt, rồi tự nói`:'',3:'Thanh 1 và thanh 4 trước, rồi nghe giá, giờ, câu đã học',4:n<7?`${D.dlgs.length} tình huống. Mỗi tình huống đáp 3 lượt, bớt gợi ý dần`:'',5:'App bốc tình huống, không hiện chữ, không gợi ý',thi:(n===6?'Gộp cả 6 ngày. ':'')+'Dưới 80% thì mai ôn chỗ yếu trước',7:`${todayWrong(n).length} câu sai trong ngày, rồi câu còn yếu`,k1:'Nghe ra 4 thanh, nghe số và giá tiền',8:'Không nhìn bài, nhớ được bao nhiêu nói bấy nhiêu',b1:'10 chữ: tìm quán, nhà vệ sinh, xem quán còn mở không',b2:'11 chữ: đi bằng gì, ít đổi tàu, ít đi bộ',b3:'12 chữ: tuyến mấy, hướng nào, xuống ga nào',b4:'12 chữ: xem giá, điểm đón, nút nào là gọi xe thật',bt:'3 nhiệm vụ, không gợi ý. Đạt từ 80%',br:'10 câu trên thẻ lộ trình, rồi chạm nhanh 20 nút'}[p];
     return `<button data-a="part" data-p="${p}"><b>${p==='thi'&&n===6?'Thi tổng hợp':NAME(p)}</b><em>${p==='thi'&&ok?Math.round(d.test.sc*100)+'%':(ok?'Xong, ':'')+(s/60|0)+'/'+g+' phút'}</em><span>${sub}</span><div class="bar"><i class="${ok?'f':''}" style="width:${ok&&p==='thi'?100:Math.min(100,s/g/.6)}%"></i></div></button>`}).join('')}</div>`).join('')}
   <p class="dim">Dừng lúc nào cũng được, từng câu đã lưu.${memOnly?' <b>Trình duyệt đang chặn lưu trên máy: hãy xuất dữ liệu trước khi đóng.</b>':''}</p></section>`}
 
@@ -163,7 +164,7 @@ function time(){const h=rnd(1,12),H=h===2?'两':G.num(h),k=rnd(1,6);let m,z;
   return {t:'time',h,m,z:wrapT(z),c:z}}
 const wrapT=z=>pick(['我们X见。','X开门。','现在X。','X出发，别晚了。','航班改到X。']).replace('X',z);
 function room(){const f=rnd(2,28),r=rnd(1,28),v=''+f+String(r).padStart(2,'0');const z=[...v].map(c=>c==='1'?'幺':G.num(+c)).join('');return {t:'room',v,z:pick(['您的房间是X。','X号房。','尾号X，对吗？']).replace('X',z),c:z}}
-function pair(){const [g,o]=pick(pairs),i=rnd(0,1);return {t:'pair',g,o,i,z:o[i][0]}}
+function pair(only){const [g,o]=pick(only?pairs.filter(p=>p[0]===only):pairs),i=rnd(0,1);return {t:'pair',g,o,i,z:o[i][0]}}
 const TONES='āēīōūǖ|áéíóúǘ|ǎěǐǒǔǚ|àèìòùǜ'.split('|');
 const toneOf=o=>TONES.findIndex(s=>[...o[1]].some(c=>s.includes(c)));
 function tone(){const L=pairs.filter(p=>p[1][0][0].length===1).flatMap(p=>p[1]),H=L.filter(o=>[0,3].includes(toneOf(o))),o=pick(Math.random()<.6?H:L),k=toneOf(o);return {t:'tone',z:o[0],p:o[1],k,v:o[2]}}
@@ -173,7 +174,7 @@ function taught(n){const of=k=>[...Object.values(ITEM).filter(x=>x.d===k&&x.k===
   const r=of(n);for(let k=n-1;k>0&&r.length<12;k--)r.push(...of(k));return r.length<6?Object.values(ITEM).filter(x=>x.d===n&&x.k==='p'):r}
 function dict(n){const x=pick(taught(n).filter(a=>a.z.length<18));return {t:'dict',it:x,id:x.id}}
 function mean(n){const L=taught(n),a=pick(L),o=shuf([a.v,...shuf([...new Set(L.map(x=>x.v))].filter(v=>v!==a.v)).slice(0,2)]);return {t:'mean',z:a.z,p:a.p,v:a.v,o,k:o.indexOf(a.v)}}
-const gen=(k,n)=>k==='mean'?mean(n):({price,time,room,pair,tone}[k]||(()=>dict(n)))();
+const gen=(k,n)=>k==='tpair'?pair('Thanh điệu'):k==='npair'?pair('Số hay lẫn'):k==='mean'?mean(n):({price,time,room,pair:()=>pair(),tone}[k]||(()=>dict(n)))();
 
 /* ---------- ba tầng: pinyin / chữ Hán / Hán Việt ---------- */
 const HAN=/[\u4e00-\u9fff]/,SYL={};for(const k in CHARS)for(const c of CHARS[k])(SYL[c]??=[]).push(k);
@@ -214,8 +215,8 @@ const wd=([w,p])=>{const v=DATA.tu[w]||ITW[w],q={'不':'bù','一':'yī'}[w]||p;
 const wordsOf=(L,known=new Set())=>{const r=[],s=new Set(known);for(const x of L)for(const a of x.w)if(HAN.test(a[0])&&!s.has(a[0])){s.add(a[0]);r.push(wd(a))}return r};
 const NC=n=>Math.max(Math.ceil(words(n).length/4),Math.ceil(days[n].pats.length/2)); // số cụm trong ngày
 const patAt=(g,N,P)=>Math.round((g+1)*P/N); // hết cụm g thì đã học bao nhiêu mẫu câu
-let NW;function newW(){if(NW)return NW;NW={p:{},d:{}};const K=new Set();
-  for(let n=1;n<=6;n++){const W=words(n),P=days[n].pats,N=NC(n);let pi=0;
+let NW;function newW(){if(NW)return NW;NW={p:{},d:{}};let K=new Set();
+  for(let n=0;n<=6;n++){if(n<2)K=new Set();const W=words(n),P=days[n].pats,N=NC(n);let pi=0;
     for(let g=0;g<N;g++){W.slice(g*4,g*4+4).forEach(x=>K.add(x.z));for(const e=patAt(g,N,P.length);pi<e;pi++){const r=NW.p[n+'_'+pi]=wordsOf(P[pi].s,K);r.forEach(x=>K.add(x.z))}}
     days[n].dlgs.forEach((g,i)=>{NW.d[n+'_'+i]=wordsOf(g.x.flat().flatMap(a=>[a,a.u]),K)})}
   return NW}
@@ -331,9 +332,10 @@ function recall(n,p,ids,none,msg){const q=ids.map(say).filter(Boolean);if(!q.len
 const part7=n=>{const w=todayWrong(n).slice(0,60);recall(n,7,[...w,...met(n).filter(i=>!w.includes(i))].slice(0,60),'Hôm nay chưa học câu nào để ôn.','Xong. Ngủ đi, sáng mai gọi lại lần nữa')};
 const part8=n=>recall(n,8,met(n).slice(0,40),'Chưa có gì để gọi lại. Học từ và mẫu câu mới trước đã.','Gọi lại xong');
 /* ---------- phần 3 ---------- */
-function part3(n){const seq=['pair','price','mean','dict','time','pair','mean','dict','tone','price','mean','dict','room'],back=[];let i=0,wait=null;
-  open({day:n,part:3,again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}const k=i<8?(i++,'tone'):seq[i++%seq.length],q=gen(k,n),h=k==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
-    if(h&&!Object.values(st.d).some(d=>d.hw?.[h])){(day(n).hw??={})[h]=1;wait=q;return {t:'how',h,q}}return q},end(){}})}
+function part3(n,sq,o={}){const seq=sq||['pair','price','mean','dict','time','pair','mean','dict','tone','price','mean','dict','room'],back=[];let i=0,wait=null;
+  open({day:n,part:3,...o,again:q=>{if(q.t!=='dict'||!q.re)back.push({...q,chips:null,re:1,at:S.i+4})},next(){if(back[0]&&back[0].at<=S.i)return back.shift();if(wait){const q=wait;wait=null;return q}if(sq&&i>=36)return back.shift();const k=i<8?(i++,'tone'):seq[i++%seq.length],q=gen(k,n),h=q.t==='pair'?'pair:'+q.g:['price','time','room','tone'].includes(k)?k:'';
+    if(h&&!Object.values(st.d).some(d=>d.hw?.[h])){(day(n).hw??={})[h]=1;wait=q;return {t:'how',h,q}}return q},end(){if(sq)finishPart(0,'k1',`Đúng ${S.sum}/${S.cnt} điểm.`)}})}
+const partK1=()=>part3(0,['tpair','price','tone','npair','price'],{slot:'k1'});
 /* ---------- phần 4 ---------- */
 VIEWS.dlgs=()=>{const n=view.day;return `<div class="lesson"><div class="row"><button data-a="tab" data-k="home">Về</button><b>${secs(n,4)/60|0}/${goal(n,4)} phút</b><span></span></div></div><section><h2>Chọn tình huống</h2><p class="dim">Nghe bài mẫu, rồi đáp 3 lượt liền: có gợi ý, chỉ chữ Hán, chỉ nghe. Có chỗ sẽ khác bài mẫu. Câu hỏi hai ý phải đáp đủ hai.</p><div class="legs">${days[n].dlgs.map((g,i)=>{const b=day(n).dl?.[i];return `<button data-a="dlg" data-i="${i}"><b>${g.t}</b><em>${b!=null?`${Math.round(b*100)}%, ${day(n).dr?.[i]||1}/3 lượt`:''}</em><span>${g.b}</span></button>`}).join('')}</div>${days[n].dlgs.every((_,i)=>day(n).dl?.[i]!=null)?`<p><button class="go" data-a="done4">Xong phần này</button></p>`:''}</section>`};
 // bài mẫu: nghe trọn đoạn, đọc theo, rồi mới tự đáp
@@ -511,10 +513,10 @@ VIEWS.edbd=()=>{const c=ITEM[view.i],f=(k,l)=>`<label for="f${k}">${l}</label><t
   return `<section class="pad"><h1>Sửa mục Baidu Maps</h1>${f('z','Chữ Hán')}${f('p','Pinyin')}${f('v','Nghĩa tiếng Việt')}${f('n','Ghi chú')}${c.un?`<label class="ck"><input type="checkbox" id="fok" ${c.okd?'checked':''}> Tôi đã thấy đúng chữ này trong app</label>`:''}<p id="fe" class="why" role="alert"></p><p><button class="go" data-a="savebd">Lưu</button></p><p class="row eq"><button data-a="bbook">Thôi</button>${st.be?.[view.i]?.z?'<button data-a="undobd">Về bản gốc</button>':''}</p></section>`};
 
 /* ---------- tiến độ ---------- */
-VIEWS.stat=()=>{const tot=[1,2,3,4,5,6,7].reduce((a,n)=>a+mins(n),0),e=Object.entries(st.e).filter(([k,x])=>TG[k]&&x.n>0&&k!=='word'&&k!=='miss').sort((a,b)=>b[1].n-a[1].n).slice(0,5),seen=Object.keys(st.s).length;
+VIEWS.stat=()=>{const TOTAL=dayList().reduce((a,n)=>a+dayGoal(n),0),tot=dayList().reduce((a,n)=>a+mins(n),0),e=Object.entries(st.e).filter(([k,x])=>TG[k]&&x.n>0&&k!=='word'&&k!=='miss').sort((a,b)=>b[1].n-a[1].n).slice(0,5),seen=Object.keys(st.s).length;
   return `<header class="top"><h1>Tiến độ</h1><div class="kpi"><div><b>${Math.round(tot)}</b><span>phút đã học, trên ${TOTAL}</span></div><div><b>${mastered()}</b><span>câu đã thuộc, trên ${seen} câu đã gặp</span></div></div><p>Thuộc = trả lời đúng ở ít nhất hai lần, cách nhau từ 8 tiếng.</p></header>
   <section><h2>5 lỗi hay mắc nhất</h2>${e.length?e.map(([k,x])=>`<div class="err"><b><span>${TG[k][0]}</span><span>${x.n} lần</span></b>${TG[k][1]?`<p>${TG[k][1]}</p>`:''}<p class="dim">Gần nhất: ${esc(x.ex)}</p></div>`).join(''):'<p>Chưa có lỗi nào được ghi. Câu quên hẳn không tính ở đây, chỉ tính lỗi lặp lại.</p>'}
-  <h2>Từng ngày</h2><div class="legs">${[1,2,3,4,5,6,7].map(n=>{const m=mins(n),g=dayGoal(n),t=st.d[n]?.test;return `<button data-a="day" data-n="${n}"><b>Ngày ${n}</b><em>${Math.round(m)}/${g} phút</em><span>${n<7?(t?`Thi ${Math.round(t.sc*100)}%`:'Chưa thi'):'Không thi'}</span><div class="bar"><i style="width:${Math.min(100,m/g*100)}%"></i></div></button>`}).join('')}</div></section>`};
+  <h2>Từng ngày</h2><div class="legs">${dayList().map(n=>{const m=mins(n),g=dayGoal(n),t=st.d[n]?.test;return `<button data-a="day" data-n="${n}"><b>${n?'Ngày '+n:'Tối 31/12'}</b><em>${Math.round(m)}/${g} phút</em><span>${n&&n<7?(t?`Thi ${Math.round(t.sc*100)}%`:'Chưa thi'):'Không thi'}</span><div class="bar"><i style="width:${Math.min(100,m/g*100)}%"></i></div></button>`}).join('')}</div></section>`};
 
 /* ---------- cài đặt ---------- */
 VIEWS.set=()=>`<header class="top"><h1>Cài đặt</h1></header><section>
@@ -543,7 +545,7 @@ const offline=()=>`<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><meta na
 const dump=()=>JSON.stringify({...st,c:mineC()}); // kèm cả thẻ địa chỉ, để bản ngoại tuyến nhận được
 const ACT={
  tab:b=>go(b.dataset.k),day:b=>{cur=+b.dataset.n;go('home')},
- part:b=>{const p=b.dataset.p;if(p==='4')go('dlgs',{day:cur});else ({b1:()=>lesson(1),b2:()=>lesson(2),b3:()=>lesson(3),b4:()=>lesson(4),bt:bthi,br:routeDay,1:part1,2:part2,3:part3,5:role,thi:test,7:part7,8:part8})[p](cur)},
+ part:b=>{const p=b.dataset.p;if(p==='4')go('dlgs',{day:cur});else ({b1:()=>lesson(1),b2:()=>lesson(2),b3:()=>lesson(3),b4:()=>lesson(4),bt:bthi,br:routeDay,1:part1,2:part2,3:part3,5:role,thi:test,7:part7,8:part8,k1:partK1})[p](cur)},
  more:b=>+b.dataset.p===2?drill(cur):extra(cur),
  redo:()=>redo?.(),dlg:b=>{const i=+b.dataset.i;if(heard(cur,i))return dialog(cur,i);ACT.dpre(b)},dpre:b=>{go('pre',{day:cur,i:+b.dataset.i});run={day:cur,part:4};last=NOW()},dgo:b=>{(day(cur).pre??={})[b.dataset.i]=1;save();dialog(cur,+b.dataset.i)},preall,done4:()=>finishPart(cur,4,'Đã qua hết tình huống của ngày.'),done5:()=>finishPart(cur,5,'Đóng vai xong.'),test:()=>test(cur),
  quit:()=>{const s=S;save();if(s.part==='bd'){go('home');return toast(s.bx?'Bài thi dở không tính, lần sau thi lại từ đầu.':'Đã lưu chỗ đang học.')}if(s.part===2&&s.res&&s.next)s.next();if(!s.exam&&s.part!==2&&secs(s.day,s.part)>=goal(s.day,s.part)*60)return finishPart(s.day,s.part,`Trả lời ${s.cnt} câu, được ${s.sum} điểm.`);go(s.part===4?'dlgs':'home',{day:s.day});toast(s.exam?'Bài thi dở không tính, lần sau thi lại từ đầu.':s.g?'Đã lưu các câu vừa đáp. Tình huống này chơi lại từ đầu.':'Đã lưu chỗ đang học.')},
