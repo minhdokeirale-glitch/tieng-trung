@@ -90,7 +90,9 @@ const loadV=()=>{voices=(synth?.getVoices()||[]).filter(v=>/^(zh|cmn)[-_](CN|Han
 if(synth&&'onvoiceschanged' in synth)synth.onvoiceschanged=()=>{loadV();if(view.n==='set')render()};
 const NOVEL=/Eddy|Flo|Grand|Reed|Rocko|Sandy|Shelley/i;
 const voice=()=>voices.find(v=>v.voiceURI===st.set.voice)||voices.find(v=>/premium|enhanced|cao cấp|nâng cao/i.test(v.name+v.voiceURI))||voices.find(v=>/Ting|Li-?mu|Yue|Google/i.test(v.name))||voices.find(v=>!NOVEL.test(v.name))||voices[0];
-function speak(t,slow){return new Promise(ok=>{if(!synth){toast('Trình duyệt này không có giọng đọc.');return ok()}
+// câu có giọng làm sẵn thì phát, còn lại (từ lẻ, số, thanh điệu) dùng giọng của máy
+async function speak(t,slow){const G=window.GIONG;G?.stop();if(G&&st.set.ai!==0&&G.has(t)){synth?.cancel();if(await G.play(t,slow?.7:+st.set.rate||1))return}return speakM(t,slow)}
+function speakM(t,slow){return new Promise(ok=>{if(!synth){toast('Trình duyệt này không có giọng đọc.');return ok()}
   loadV();synth.cancel();utt=new SpeechSynthesisUtterance(t.replace(/＿/g,''));utt.lang='zh-CN';const v=voice();if(v)utt.voice=v;utt.rate=slow?.55:st.set.rate;
   let done=0;const f=()=>{if(!done++)ok()};utt.onend=f;utt.onerror=f;setTimeout(f,1500+t.length*900);
   if(!v&&!speak.w){speak.w=1;toast('Máy chưa có giọng zh-CN. Xem cách tải trong Cài đặt.')}
@@ -101,7 +103,7 @@ let rec=null,clip=null,player=new Audio();
 const recBox=z=>`<div class="rec" data-z="${esc(z)}"><div class="row eq"><button data-a="rec">Ghi âm</button><button data-a="mine" ${clip?.z===z?'':'disabled'}>Nghe tôi</button><button data-a="ab" ${clip?.z===z?'':'disabled'}>Mẫu → tôi</button></div><p>Tự so tai với giọng mẫu. App không đo được phát âm nên không chấm.</p></div>`;
 async function record(b){const box=b.closest('.rec'),z=box.dataset.z,msg=box.querySelector('p');
   if(rec){rec.stop();return}
-  synth?.cancel();
+  synth?.cancel();window.GIONG?.stop();
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){msg.textContent='Trình duyệt này không cho ghi âm.';return}
   let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){msg.textContent=e.name==='NotFoundError'?'Không thấy micro.':'Micro chưa được phép. Trong app Claude thì không ghi âm được: mở trang này bằng Safari, đăng nhập claude.ai rồi bấm Cho phép. Trang sẽ tải lại một lần.';return}
   const ch=[];rec=new MediaRecorder(s);rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
@@ -126,7 +128,8 @@ const clock=(s,p,n)=>{const m=x=>`${x/60|0}:${String(x%60).padStart(2,'0')}`,g=g
 /* ---------- ngày ---------- */
 const today=()=>{const d=new Date(NOW()-4*HR),a=new Date(2027,0,1);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-a)/864e5)+1};
 let view={n:'home'},cur=Math.min(7,Math.max(0,today()));
-function go(n,o={}){synth?.cancel();if(rec)rec.stop();run=null;view={n,...o};render();scrollTo(0,0)}
+const hush=()=>{synth?.cancel();window.GIONG?.stop()};
+function go(n,o={}){hush();if(rec)rec.stop();run=null;view={n,...o};render();scrollTo(0,0)}
 const TABS=[['home','Học'],['book','Sổ tay'],['stat','Tiến độ'],['set','Cài đặt']];
 function render(){const f=VIEWS[view.n];const inLesson=!TABS.some(t=>t[0]===view.n);app.className=inLesson?'full':'';app.innerHTML=f();
   $('#tabs').hidden=inLesson;$('#tabs').innerHTML=TABS.map(([k,t])=>`<button data-a="tab" data-k="${k}" class="${view.n===k?'on':''}" ${view.n===k?'aria-current="page"':''}>${t}</button>`).join('')}
@@ -288,7 +291,7 @@ function showRes(){const {r,x,raw}=S.res,q=S.q,c=r.s===1?'s1':r.s?'s5':'s0',h=r.
   document.querySelectorAll('#q>.tip,#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);$('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
 VIEWS={home,lesson:()=>{const p=S.slot||S.part;return `<div class="lesson"><div class="row"><button data-a="quit">Nghỉ</button><b id="clock">${S.exam?`Câu ${Math.min(S.i,S.n)}/${S.n}`:clock(secs(S.day,p),p,S.day)}</b><span class="dim" id="cnt">${S.exam?'':S.left?S.left():S.cnt+' câu'}</span></div></div><div id="q"></div>`}};
 var VIEWS;
-function next(){synth?.cancel();S.q=S.next();S.res=null;if(!S.q)return S.end();S.i++;render();draw();scrollTo(0,0);{const m=$('#q .sim');if(m&&S.q.t==='tap'&&m.getBoundingClientRect().bottom>innerHeight)$('#q .kind').textContent+='. Kéo xuống để thấy hết màn hình.'}S.q.t0=performance.now();if(!TOUCH)$('#ime')?.focus();if(S.past?.length)$('.said:not(.past)')?.scrollIntoView({block:'start'});autoplay(S.q);
+function next(){hush();S.q=S.next();S.res=null;if(!S.q)return S.end();S.i++;render();draw();scrollTo(0,0);{const m=$('#q .sim');if(m&&S.q.t==='tap'&&m.getBoundingClientRect().bottom>innerHeight)$('#q .kind').textContent+='. Kéo xuống để thấy hết màn hình.'}S.q.t0=performance.now();if(!TOUCH)$('#ime')?.focus();if(S.past?.length)$('.said:not(.past)')?.scrollIntoView({block:'start'});autoplay(S.q);
   // mở sẵn ô gõ; điện thoại thì chừa hội thoại và chép câu ra, bàn phím sẽ che mất đề
   const a=$('#ans');if(a&&(!TOUCH||S.q.t==='say')){if(TOUCH)visualViewport?.addEventListener('resize',()=>[80,400].forEach(t=>setTimeout(keepQ,t)),{once:true});a.focus({preventScroll:!TOUCH})}}
 // bàn phím iPhone hiện lên hay cuộn mất đề: kéo về đầu, chỉ cuộn vừa đủ để thấy ô gõ
@@ -535,10 +538,10 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.prev
 VIEWS.set=()=>`<header class="top"><h1>Cài đặt</h1></header><section>
 ${window.CLOUD?.on?acc():''}<h2>Giao diện</h2><div class="lv">${[['','Theo máy'],['light','Sáng'],['dark','Tối']].map(([k,t])=>`<button data-a="theme" data-k="${k}" class="${st.set.theme===k?'on':''}">${t}</button>`).join('')}</div>
 <h2>Mức gợi ý</h2><div class="lv">${[1,2,3].map(i=>`<button data-a="lv" data-n="${i}" class="${st.h.lv===i?'on':''}">${LV[i]}</button>`).join('')}</div><p class="dim">Tự lên mức khi 10 đến 15 câu gần nhất đạt trên 80%. Muốn hạ thì bấm ở đây.</p>
-<h2>Giọng đọc</h2>${voices.length?`<label for="vo">Giọng zh-CN trên máy này</label><select id="vo"><option value="">Tự chọn giọng tốt nhất</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===st.set.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:'<p class="note">Chưa thấy giọng zh-CN trên máy này.</p>'}
+<h2>Giọng đọc</h2>${window.GIONG?.n?`<label for="ai">Giọng đọc câu và hội thoại</label><select id="ai"><option value="1" ${st.set.ai!==0?'selected':''}>Vivian và Uncle Fu (giọng AI)</option><option value="0" ${st.set.ai===0?'selected':''}>Giọng của máy</option></select><p class="dim" id="giong">${GIONG.state}</p><p class="dim">Từ lẻ và bài thanh điệu luôn dùng giọng của máy, vì giọng AI hay sai thanh khi đọc một chữ.</p>`:''}${voices.length?`<label for="vo">Giọng zh-CN trên máy này</label><select id="vo"><option value="">Tự chọn giọng tốt nhất</option>${voices.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===st.set.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:'<p class="note">Chưa thấy giọng zh-CN trên máy này.</p>'}
 <label for="ra">Tốc độ thường</label><select id="ra">${[[.85,'Hơi chậm'],[1,'Như người thật'],[1.15,'Nhanh, kiểu tài xế vội']].map(([v,t])=>`<option value="${v}" ${+st.set.rate===v?'selected':''}>${t}</option>`).join('')}</select>
 <div class="play"><button data-a="say" data-z="你好，请问地铁站怎么走？">Thử thường</button><button data-a="say" data-slow="1" data-z="你好，请问地铁站怎么走？">Thử chậm</button></div>
-<p class="dim">Không nghe gì: gạt công tắc im lặng, tăng âm lượng. Giọng hay hơn: Cài đặt iPhone → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Trung (Trung Quốc đại lục), tải bản Nâng cao.</p>
+<p class="dim">Không nghe gì: gạt công tắc im lặng, tăng âm lượng. Đừng tải thêm giọng Nâng cao trong iPhone: Safari thường không cho app này dùng giọng tải thêm.</p>
 <h2>Vì sao học kiểu này</h2><div class="why2"><p><b>Tự nhớ ra rồi nói, không đọc lại.</b> Tự kiểm tra và học rải ra là hai cách được chấm cao nhất trong 10 cách học (Dunlosky, 2013).</p><p><b>Gọi lại nhiều buổi.</b> Nhớ đúng một lần ở mỗi buổi trong 3 buổi được 68%, nhớ đúng 3 lần trong một buổi chỉ được 26% (Rawson, 2018).</p><p><b>Ôn trước khi ngủ, gọi lại sáng hôm sau.</b> Nhóm ngủ giữa hai buổi học lại nhanh hơn và gần như không quên sau một tuần (Mazza, 2016).</p><p><b>Mỗi hội thoại đáp 3 lượt liền.</b> Lặp liền một bài giúp nói trôi hơn đổi bài liên tục (Suzuki, 2021).</p><p><b>Luyện kỹ thanh 1 và thanh 4.</b> Người Việt hay lẫn hai thanh này vì cả hai đều nghe giống thanh ngang (Huang, 2017).</p></div>
 <h2>Trả lời bằng miệng</h2><p>Thêm bàn phím Tiếng Trung giản thể, bấm micro trên bàn phím rồi nói. iPhone nghe ra chữ nào thì app chấm chữ đó. Máy nghe ra đúng câu là dấu hiệu tốt, nhưng không phải điểm phát âm.</p>
 <h2>Dữ liệu dự phòng</h2><p class="dim">${sync}</p><div class="row eq"><button data-a="export">Xuất file</button><button data-a="copy">Chép dữ liệu</button></div>
@@ -571,7 +574,7 @@ const ACT={
  lv:b=>{st.h.lv=+b.dataset.n;st.h.w=[];save();if(view.n==='lesson'){S.q.chips=null;draw()}else render()},
  mineok:b=>{const {raw,r}=S.res,id=S.q.id;(st.x[id]??=[]).push(raw);S.sum+=1-r.s;S.log.at(-1)[1]=1;const ms=day(S.day).miss;if(ms?.[id])ms[id]--;for(const t of r.tags)if(st.e[t])st.e[t].n=Math.max(0,st.e[t].n-1);const o=st.s[id];st.s[id]=[2,NOW()+GAP[2],NOW(),o[3]+1,Math.max(0,o[4]-1)];save();b.remove();toast('Đã ghi nhận, lần sau câu này tính đúng.')},
  topic:b=>{topic=+b.dataset.i;find='';const x=$('.scroll').scrollLeft;render();$('.scroll').scrollLeft=x},
- big:b=>{bigX=allB().find(x=>x.id===b.dataset.id);flip=false;big()},flip:()=>{flip=!flip;big()},shut:()=>{$('#big').hidden=true;synth?.cancel()},
+ big:b=>{bigX=allB().find(x=>x.id===b.dataset.id);flip=false;big()},flip:()=>{flip=!flip;big()},shut:()=>{$('#big').hidden=true;hush()},
  edit:b=>go('edit',{i:+b.dataset.i}),
  savecard:()=>{const c={};for(const k of 'tzpvn')c[k]=$('#f'+k).value.trim();if(!c.z||!c.t){$('#fe').textContent='Cần ít nhất tên thẻ và chữ Hán.';return}st.c=structuredClone(mineC());if(view.i<0)st.c.push(c);else st.c[view.i]=c;save();topic=0;find='';go('book');toast('Đã lưu thẻ.')},
  delcard:()=>{if(!view.del){view.del=1;$('[data-a=delcard]').textContent='Bấm lần nữa để xoá';return}st.c=mineC().filter((_,i)=>i!==view.i);save();go('book')},
@@ -599,7 +602,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.ke
 // bàn phím 拼音: chữ chọn xong chỉ báo bằng compositionend
 document.addEventListener('compositionend',e=>{if(e.target.id==='ime')setTimeout(()=>{if(e.target.isConnected)imeIn(e.target)},0)});
 document.addEventListener('input',e=>{if(e.target.id==='ime'&&!e.isComposing)imeIn(e.target);if(e.target.id==='find'){find=e.target.value.trim();$('#blist').innerHTML=blist()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='vo'){st.set.voice=t.value;save()}if(t.id==='ra'){st.set.rate=+t.value;save()}if(t.id==='imf'&&t.files[0])t.files[0].text().then(doImport)});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='vo'){st.set.voice=t.value;save()}if(t.id==='ai'){st.set.ai=+t.value;save()}if(t.id==='ra'){st.set.rate=+t.value;save()}if(t.id==='imf'&&t.files[0])t.files[0].text().then(doImport)});
 render();
 window.APP={mix,newW,wordsOf,nx:()=>next(),exOf,taught,done2,sKey,osteps,set auto(v){auto=v},bsteps,SIM,WS,BZ,RQ,words,idsOf,lesson,get st(){return st},set st(v){st=v},ITEM,gen,split3,rb,get S(){return S},queue,mark,steps,merge,parseNum,GAP,go,test,speak,get voices(){return voices},offline};
 }
