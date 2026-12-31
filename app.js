@@ -191,11 +191,14 @@ function rb(z,p,cls='zh'){const {ok,t}=split3(z,p),g=[];
 /* ---------- một câu hỏi ---------- */
 let S=null; // phiên: {title,part,day,next(),i,sum,cnt,q,res,exam}
 const LISTEN=['price','time','room'];
+// xáo từ, không bao giờ để trùng thứ tự của câu đúng
+function mix(w){const J=a=>a.map(b=>b[1]).join(''),t=J(w);let r=w;for(let i=0;i<30&&J(r)===t;i++)r=shuf(w);if(J(r)===t)r=[...w.slice(1),w[0]];return r}
 function strip(x,lv,id){ // gợi ý theo mức
   if(lv===3)return `<div class="play"><button data-a="say" data-z="${esc(x.z)}">Nghe gợi ý</button><button data-a="say" data-slow="1" data-z="${esc(x.z)}">Chậm</button></div>`;
   const k=lv===1?1:0;let w=x.w.map(a=>[a[k],a[0],a[1]]);
   if(x.k==='w'){const o=shuf(idsOf(x.d).filter(i=>ITEM[i].k==='w'&&i!==x.id)).slice(0,2).map(i=>ITEM[i].w),J=(w,k)=>w.map(a=>a[k]).join(k?' ':'');w=[x.w,...o].map(w=>[J(w,k),J(w,0),J(w,1)])}
-  return `<div class="chips">${(S.q.chips??=shuf(w)).map(([c,z,p])=>`<span ${lv===2?'lang="zh-CN"':''}>${lv===1?rb(z,p,'zc'):esc(c)}</span>`).join('')}</div>`}
+  const one=x.k==='w',many=w.length>1,tip=one?'Một trong 3 từ này là đúng. Gõ từ đó:':many?'Từ rời, chưa đúng thứ tự. Tự xếp lại thành câu:':'Từ cần dùng:';
+  return `<p class="tip">${tip}</p><div class="chips">${(S.q.chips??=one?shuf(w):mix(w)).map(([c,z,p])=>`<span ${lv===2?'lang="zh-CN"':''}>${lv===1?rb(z,p,'zc'):esc(c)}</span>`).join('')}</div>`}
 const lvBar=()=>S.exam?'':`<div class="lv" role="group" aria-label="Mức gợi ý">${[1,2,3].map(i=>`<button data-a="lv" data-n="${i}" class="${st.h.lv===i?'on':''}" aria-pressed="${st.h.lv===i}">${LV[i]}</button>`).join('')}</div>`;
 const ears=z=>`<div class="play"><button data-a="say" data-z="${esc(z)}">Nghe thường</button><button data-a="say" data-slow="1" data-z="${esc(z)}">Nghe chậm</button></div>`;
 const box=(ph,num)=>num?`<input id="ans" type="text" inputmode="${num}" autocomplete="off" aria-label="Câu trả lời" placeholder="${ph}">`:`<textarea id="ans" rows="2" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Câu trả lời" placeholder="${ph}"></textarea>`;
@@ -240,7 +243,7 @@ function showRes(){const {r,x,raw}=S.res,q=S.q,c=r.s===1?'s1':r.s?'s5':'s0',h=r.
   const el=document.createElement('div');el.className='res '+c;el.innerHTML=`<h3>${h}</h3>${r.m||n?`<p class="why">${esc(r.m)}${n}</p>`:''}${raw&&r.s<1?`<p class="you">Bạn: ${esc(raw)}</p>`:''}
   ${rb(x.z,x.p)}<p class="vi">${esc(x.v)}</p>${['pair','tone','mean'].includes(q.t)?(q.t==='mean'?ears(x.z):q.t==='pair'?`<div class="play">${q.o.map(o=>`<button data-a="say" data-z="${o[0]}">Nghe ${o[1]}</button>`).join('')}</div>`:''):ears(x.z)+(LISTEN.includes(q.t)||q.t==='read'?'':recBox(x.z))}
   ${r.s<1&&q.id&&raw&&ITEM[q.id]&&q.t!=='dict'&&!S.exam?`<button class="txt" data-a="mineok">Câu của tôi cũng đúng, tính điểm</button>`:''}<button class="go" data-a="next">Tiếp</button>`;
-  document.querySelectorAll('#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);$('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
+  document.querySelectorAll('#q>.tip,#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);$('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
 VIEWS={home,lesson:()=>{const p=S.part;return `<div class="lesson"><div class="row"><button data-a="quit">Nghỉ</button><b id="clock">${S.exam?`Câu ${Math.min(S.i,S.n)}/${S.n}`:clock(secs(S.day,p),p,S.day)}</b><span class="dim" id="cnt">${S.exam?'':S.left?S.left():S.cnt+' câu'}</span></div></div><div id="q"></div>`}};
 var VIEWS;
 function next(){synth?.cancel();S.q=S.next();S.res=null;if(!S.q)return S.end();S.i++;render();draw();scrollTo(0,0);S.q.t0=performance.now();if(!TOUCH)$('#ime')?.focus();if(S.past?.length)$('.said:not(.past)')?.scrollIntoView({block:'start'});autoplay(S.q);
@@ -497,5 +500,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.ke
 document.addEventListener('input',e=>{if(e.target.id==='ime'&&!e.isComposing)imeIn(e.target);if(e.target.id==='find'){find=e.target.value.trim();$('#blist').innerHTML=blist()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='vo'){st.set.voice=t.value;save()}if(t.id==='ra'){st.set.rate=+t.value;save()}if(t.id==='imf'&&t.files[0])t.files[0].text().then(doImport)});
 render();
-window.APP={set auto(v){auto=v},bsteps,SIM,WS,BZ,RQ,words,idsOf,lesson,get st(){return st},set st(v){st=v},ITEM,gen,split3,rb,get S(){return S},queue,mark,steps,merge,parseNum,GAP,go,test,speak,get voices(){return voices},offline};
+window.APP={mix,set auto(v){auto=v},bsteps,SIM,WS,BZ,RQ,words,idsOf,lesson,get st(){return st},set st(v){st=v},ITEM,gen,split3,rb,get S(){return S},queue,mark,steps,merge,parseNum,GAP,go,test,speak,get voices(){return voices},offline};
 }
