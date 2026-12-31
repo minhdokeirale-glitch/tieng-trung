@@ -12,3 +12,5 @@ if('serviceWorker' in navigator){const sw=navigator.serviceWorker;let had=!!sw.c
   document.addEventListener('visibilitychange',look);window.addEventListener('online',look);
   sw.addEventListener('controllerchange',()=>{if(!had){had=true;return}const t=setInterval(()=>{if(document.querySelector('.metro')){clearInterval(t);location.reload()}},1000)})}
 navigator.storage?.persist?.().catch(()=>{});
+// dọn giọng làm sẵn của bản cũ
+window.caches?.keys().then(k=>k.filter(x=>x.startsWith('giong-')).forEach(x=>caches.delete(x))).catch(()=>{});
