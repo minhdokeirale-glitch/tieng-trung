@@ -246,7 +246,7 @@ function showRes(){const {r,x,raw}=S.res,q=S.q,c=r.s===1?'s1':r.s?'s5':'s0',h=r.
   document.querySelectorAll('#q>.tip,#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);$('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
 VIEWS={home,lesson:()=>{const p=S.part;return `<div class="lesson"><div class="row"><button data-a="quit">Nghỉ</button><b id="clock">${S.exam?`Câu ${Math.min(S.i,S.n)}/${S.n}`:clock(secs(S.day,p),p,S.day)}</b><span class="dim" id="cnt">${S.exam?'':S.left?S.left():S.cnt+' câu'}</span></div></div><div id="q"></div>`}};
 var VIEWS;
-function next(){synth?.cancel();S.q=S.next();S.res=null;if(!S.q)return S.end();S.i++;render();draw();scrollTo(0,0);S.q.t0=performance.now();if(!TOUCH)$('#ime')?.focus();if(S.past?.length)$('.said:not(.past)')?.scrollIntoView({block:'start'});autoplay(S.q);
+function next(){synth?.cancel();S.q=S.next();S.res=null;if(!S.q)return S.end();S.i++;render();draw();scrollTo(0,0);{const m=$('#q .sim');if(m&&S.q.t==='tap'&&m.getBoundingClientRect().bottom>innerHeight)$('#q .kind').textContent+='. Kéo xuống để thấy hết màn hình.'}S.q.t0=performance.now();if(!TOUCH)$('#ime')?.focus();if(S.past?.length)$('.said:not(.past)')?.scrollIntoView({block:'start'});autoplay(S.q);
   // mở sẵn ô gõ; điện thoại thì chừa hội thoại và chép câu ra, bàn phím sẽ che mất đề
   const a=$('#ans');if(a&&(!TOUCH||S.q.t==='say')){if(TOUCH)visualViewport?.addEventListener('resize',()=>[80,400].forEach(t=>setTimeout(keepQ,t)),{once:true});a.focus({preventScroll:!TOUCH})}}
 // bàn phím iPhone hiện lên hay cuộn mất đề: kéo về đầu, chỉ cuộn vừa đủ để thấy ô gõ
@@ -341,23 +341,25 @@ const SIM={
  dan:{t:'Lúc đang dẫn đường',g:1,w:['左转','右转','直行','掉头','下一步'],h:()=>`<div class="turn">${labs(['左转','直行','右转','掉头'])}</div>${MAP}<div class="bot">${lab('下一步',{c:'pri'})}</div>`}};
 const WS={};for(const k in SIM)for(const z of SIM[k].w)(WS[BZ[z]]??=[]).push(k);
 // mỗi từ dạy ở màn hình chính của nó, luyện nhanh thì đổi chỗ cho khỏi nhớ vị trí
-const HOME={打车:'xe',周边:'quan',分享:'tau'},tap=(id,lv,o={})=>({t:'tap',id,lv,sc:HOME[ITEM[id].z]&&lv<3?HOME[ITEM[id].z]:pick(WS[id]),cmd:ITEM[id].c||'Chạm vào: '+ITEM[id].v,...o});
+const HOME={打车:'chinh',周边:'quan',分享:'tau'},HB=Object.fromEntries(Object.entries(HOME).map(([z,k])=>[BZ[z],k])),tap=(id,lv,o={})=>({t:'tap',id,lv,sc:HB[id]&&lv<3?HB[id]:pick(WS[id]),cmd:ITEM[id].c||'Chạm vào: '+ITEM[id].v,...o});
 const simNote=s=>`<p class="dim cap">${SIM[s].t}, mô phỏng để luyện. Không phải app Baidu.${SIM[s].g?' Vị trí nút do tôi tự dựng, app thật có thể khác.':''}</p>`;
 const UN='<span class="bang">Chưa kiểm tra</span>',unv=x=>x.un&&!x.okd;
 
 /* thẻ lộ trình mẫu */
-function route(lv){const T=(z,c='')=>{const p=BR[z]||ITEM[BZ[z]]?.p;return lv===1?rb(z,p,'sz '+c):`<p class="${c}" lang="zh-CN">${z}</p>`},R=(...a)=>`<div class="fl">${a.join('')}</div>`;
+function route(lv){const T=(z,c='')=>{const p=BR[z]||ITEM[BZ[z]]?.p;return `<span data-z="${z}">${lv===1?rb(z,p,'sz '+c):`<p class="${c}" lang="zh-CN">${z}</p>`}</span>`},R=(...a)=>`<div class="fl">${a.join('')}</div>`;
   return `<div class="sim card3">${R(T('机场站'),'<b>→</b>',T('深圳北站'))}${R(T('全程57分钟'),T('共16站'),T('步行323米'),T('8元'))}
   <div class="leg">${R(T('11号线','ln'),T('红岭南方向'))}${R(T('机场站'),T('上车'))}${R(T('3站'))}${R(T('前海湾站'),T('下车'))}</div>${R(T('换乘'),T('步行270米'))}<div class="leg g">${R(T('5号线','ln'),T('大剧院方向'))}${R(T('前海湾站'),T('上车'))}${R(T('13站'))}${R(T('深圳北站'),T('下车'))}</div></div><p class="dim cap">Ví dụ chụp lúc 15:58 ngày 31/12/2026, giờ Melbourne. Giờ tàu và số phút của bạn sẽ khác.</p>`}
-const RQ=[['Lên tuyến số mấy trước?','Tuyến 11',['Tuyến 5','Tuyến 1','Tuyến 16'],'号线'],['Tuyến đầu đi hướng nào?','红岭南',['大剧院','机场北站','深圳北站'],'方向'],['Đổi tuyến ở ga nào?','前海湾站',['深圳北站','机场站','深圳站'],'换乘'],['Hết bao nhiêu tiền?','8 tệ',['16 tệ','57 tệ','11 tệ'],'全程'],['Cả chặng mất bao lâu?','57 phút',['16 phút','32 phút','1 tiếng 57'],'全程'],['Tuyến thứ hai là tuyến mấy, hướng nào?','5, 大剧院',['5, 红岭南','11, 大剧院','13, 前海湾'],'方向'],['Trên tuyến 11 đi mấy ga thì xuống?','3 ga',['5 ga','13 ga','16 ga'],'站'],['Đi bộ bao xa để đổi tuyến?','270 mét',['323 mét','57 mét','130 mét'],'步行'],['Đổi tuyến mấy lần?','1 lần',['0 lần','2 lần','3 lần'],'换乘'],['Xuống tàu lần cuối ở đâu?','深圳北站',['深圳站','前海湾站','机场北站'],'下车']];
-const rq=(i,lv,o={})=>({t:'card',cmd:RQ[i][0],o:shuf([RQ[i][1],...RQ[i][2]]),r:RQ[i][1],id:BZ[RQ[i][3]],card:1,lv,...o});
+// [hỏi, đáp án, đáp án sai, chữ cần nhớ (không có thì thôi), dòng trên thẻ chứa đáp án]
+const RQ=[['Lên tuyến số mấy trước?','Tuyến 11',['Tuyến 5','Tuyến 1','Tuyến 16'],'号线',['11号线']],['Tuyến đầu đi hướng nào?','红岭南',['大剧院','机场北站','深圳北站'],'方向',['红岭南方向']],['Đổi tuyến ở ga nào?','前海湾站',['深圳北站','机场站','深圳站'],'换乘',['前海湾站','换乘']],['Hết bao nhiêu tiền?','8 tệ',['16 tệ','57 tệ','11 tệ'],'',['8元']],['Cả chặng mất bao lâu?','57 phút',['16 phút','32 phút','1 tiếng 57 phút'],'全程',['全程57分钟']],['Tuyến thứ hai là tuyến mấy, hướng nào?','Tuyến 5, 大剧院',['Tuyến 5, 红岭南','Tuyến 11, 大剧院','Tuyến 13, 前海湾'],'方向',['5号线','大剧院方向']],['Trên tuyến 11 đi mấy ga thì xuống?','3 ga',['5 ga','13 ga','16 ga'],'站',['3站']],['Đi bộ bao xa để đổi tuyến?','270 mét',['323 mét','57 mét','130 mét'],'步行',['步行270米']],['Đổi tuyến mấy lần?','1 lần',['0 lần','2 lần','3 lần'],'换乘',['换乘']],['Xuống tàu lần cuối ở đâu?','深圳北站',['深圳站','前海湾站','机场北站'],'下车',['深圳北站','下车']]];
+const rq=(i,lv,o={})=>({t:'card',cmd:RQ[i][0],o:shuf([RQ[i][1],...RQ[i][2]]),r:RQ[i][1],id:BZ[RQ[i][3]],ev:RQ[i][4],card:1,lv,...o});
 const CMP=[['机场站','机场北站'],['深圳站','深圳北站'],['上车','下车'],['进站口','出站口'],['少步行','少换乘']];
 const cmp=(i,lv,o={})=>{const j=rnd(0,1);return {t:'cmp',id:BZ[CMP[i][j]],o:shuf(CMP[i]),r:CMP[i][j],lv,...o}};
 const BJ=lv=>({t:'card',lv,cmd:'Ở Quảng Châu, app ghi "北京路". Đó là đâu?',o:shuf(['Đường Bắc Kinh, một con phố ở Quảng Châu','Thành phố Bắc Kinh','Ga tàu đi Bắc Kinh']),r:'Đường Bắc Kinh, một con phố ở Quảng Châu',id:BZ['北京路']});
 const yuan=lv=>{const v=pick([63,48,88,35,120]);return {t:'card',lv,cmd:`Quán ghi "¥${v}/人". Nghĩa là gì?`,o:shuf([`Khoảng ${v} tệ một người`,`Giảm ${v} tệ`,`${v} người đang chờ`]),r:`Khoảng ${v} tệ một người`}};
 // gõ pinyin không dấu rồi chọn chữ như bàn phím thật
-const IME=[['tìm nhà vệ sinh','cesuo','厕所',['测所','侧索']],['tìm đồ ăn ngon','meishi','美食',['没事','美式']],['tìm sân bay','jichang','机场',['鸡场','极长']],['tìm khách sạn','jiudian','酒店',['九点','久点']],['tìm hiệu thuốc','yaodian','药店',['要点','耀点']],['tìm ga metro','ditie','地铁',['低贴','地贴']]];
-const ime=(i,o={})=>({t:'ime',cmd:IME[i][0],py:IME[i][1],r:IME[i][2],o:shuf([IME[i][2],...IME[i][3]]),id:BZ[IME[i][2]],...o});
+// [cần tìm, pinyin, đáp án {z,p,v}, chữ cùng âm [chữ, nghĩa], cách nói khác cũng nhận]
+const NOPE='ghép cho giống âm, không phải từ thật',IME=[['tìm nhà vệ sinh','cesuo',{z:'厕所',p:'cèsuǒ',v:'nhà vệ sinh'},[['测所',NOPE],['侧索',NOPE]],['洗手间','卫生间','公厕','公共厕所']],['tìm đồ ăn ngon','meishi',{z:'美食',p:'měishí',v:'đồ ăn ngon'},[['没事','không sao, không có gì'],['美式','kiểu Mỹ, cà phê Americano']],['好吃的','餐厅','饭店','饭馆']],['tìm sân bay','jichang',{z:'机场',p:'jīchǎng',v:'sân bay'},[['鸡场','trại gà'],['极长','cực dài']],['飞机场','深圳机场','机场站','深圳宝安国际机场']],['tìm khách sạn','jiudian',{z:'酒店',p:'jiǔdiàn',v:'khách sạn'},[['九点','9 giờ'],['久点','lâu hơn chút']],['宾馆','旅馆','饭店']],['tìm hiệu thuốc','yaodian',{z:'药店',p:'yàodiàn',v:'hiệu thuốc'},[['要点','điểm chính'],['耀点',NOPE]],['药房']],['tìm ga metro','ditie',{z:'地铁',p:'dìtiě',v:'metro, tàu điện ngầm'},[['低贴',NOPE],['地贴',NOPE]],['地铁站','地铁口']]];
+const ime=(i,o={})=>{const [cmd,py,sol,w,alt]=IME[i];return {t:'ime',cmd,py,sol,w,alt,r:sol.z,o:shuf([sol.z,...w.map(x=>x[0])]),id:BZ[sol.z],...o}};
 const info=(h,z)=>({t:'info',h,z});
 
 /* các bước của một bài: dạy → chạm có gợi ý → chỉ chữ Hán → chữ Hán có tính giờ */
@@ -383,9 +385,9 @@ function readRoute(){const q=[...[0,1,2,3,4].map(i=>rq(i,2)),...shuf([5,6,7,8,9]
 function look(){const q=[...shuf([0,1,2,3,4]).map(i=>cmp(i,2)),BJ(2),...shuf([0,1,2,3,4,0,1,2,3,4]).map(i=>cmp(i,3))],n=q.length;bopen(cur===3?3:2,{left:()=>`${Math.min(S.i,n)}/${n}`,next:()=>q.shift(),end(){bend('Chữ dễ nhầm','<button class="go" data-a="blook">Lượt nữa</button>')}})}
 function bthi(){const E={lv:2},P=(cmd,o,r,id)=>({t:'pick',cmd,o:shuf(o),r,id,lv:2}),T=(z,sc,cmd,o={})=>({...tap(BZ[z],2,{cmd,sc}),...o});
   const N=['Tìm đường ra sân bay Thâm Quyến','Đi 深圳北站, chọn tuyến ít đổi tàu','Tìm quán đang mở cửa'];
-  const q=[...[T('搜地点、查公交、找路线','chinh','Mở ô tìm kiếm'),ime(2,{cmd:'tìm sân bay'}),P('Chọn đúng sân bay Thâm Quyến',[['深圳宝安国际机场','距离 28公里'],['深圳北站','地铁站'],['机场北站','地铁站']],'深圳宝安国际机场',BZ['深圳宝安国际机场']),T('到这去','quan','Bảo app chỉ đường tới đây',{air:1}),T('公共交通','duong','Đi bằng metro hoặc xe buýt',{air:1}),T('开始导航','tau','Bắt đầu dẫn đường',{air:1})].map(x=>({...x,job:0})),
+  const q=[...[T('搜地点、查公交、找路线','chinh','Mở ô tìm kiếm'),ime(2,{cmd:'tìm sân bay'}),P('Chọn đúng sân bay Thâm Quyến',[['深圳宝安国际机场','距离 28公里'],['深圳北站','地铁站'],['机场北站','地铁站']],'深圳宝安国际机场',BZ['深圳宝安国际机场']),T('到这去','quan','Bấm nút "đi tới đây"',{air:1}),T('公共交通','duong','Đi bằng metro hoặc xe buýt',{air:1}),T('开始导航','tau','Bắt đầu dẫn đường',{air:1})].map(x=>({...x,job:0})),
    ...[T('少换乘','duong','Lọc tuyến ít đổi tàu'),P('Chọn tuyến ít đổi tàu nhất',[['全程57分钟','换乘1次'],['全程52分钟','换乘2次'],['全程49分钟','换乘3次']],'全程57分钟',BZ['换乘']),rq(1,2),rq(2,2),T('下车提醒','tau','Nhờ app nhắc lúc xuống tàu')].map(x=>({...x,job:1})),
-   ...[T('周边','chinh','Xem quanh đây có gì'),T('美食','tim','Lọc chỗ ăn ngon'),P('Chọn quán còn mở cửa lâu',[['小林面馆','营业中 ¥63/人'],['老街火锅','即将休息 ¥88/人'],['湖南菜馆','即将休息 ¥48/人']],'小林面馆',BZ['营业中']),{...yuan(2),cmd:'Quán ghi "¥63/人". Ba người ăn hết khoảng bao nhiêu?',o:shuf(['Khoảng 189 tệ','Khoảng 63 tệ','Khoảng 21 tệ']),r:'Khoảng 189 tệ'},T('到这去','quan','Đi tới quán này')].map(x=>({...x,job:2}))].map(x=>({...x,ex:1,jn:N[x.job]})),n=q.length;
+   ...[T('周边','chinh','Xem quanh đây có gì'),T('美食','tim','Lọc chỗ ăn ngon'),P('Chọn quán còn mở cửa lâu',[['小林面馆','营业中 ¥63/人'],['老街火锅','即将休息 ¥88/人'],['湖南菜馆','即将休息 ¥48/人']],'小林面馆',BZ['营业中']),{...yuan(2),cmd:'Quán ghi "¥63/人". Ba người ăn hết khoảng bao nhiêu?',o:shuf(['Khoảng 189 tệ','Khoảng 63 tệ','Khoảng 21 tệ']),r:'Khoảng 189 tệ'},T('到这去','quan','Bấm nút "đi tới đây"')].map(x=>({...x,job:2}))].map(x=>({...x,ex:1,jn:N[x.job]})),n=q.length;
   bopen(bday('thi'),{exam:1,bx:1,n,next:()=>q.shift(),end(){const sc=S.sum/n,B=bst(),weak=[...new Set(S.log.filter(l=>!l[1]).map(l=>l[0].id).filter(Boolean))];
     B.test={sc,at:NOW(),day:S.day,weak};save();bend(sc>=.8?'Đạt':'Chưa đạt',`<button class="${sc>=.8?'':'go'}" data-a="bthi">Thi lại</button>`,`${S.sum} trên ${n} bước. ${sc>=.8?'Qua mức 80%. Ra ngoài mở app thật thử một lần cho quen.':'Cần 80%. Chữ sai đã vào phần ôn của ngày mai, hỏi trước tiên.'}`)}})}
 function bend(h,btn,msg){const t=S.tm,avg=t.length?t.reduce((a,b)=>a+b,0)/t.length:0,bad=[...new Set(S.log.filter(l=>!l[1]).map(l=>l[0].id).filter(Boolean))],pc=S.cnt?Math.round(S.sum/S.cnt*100):0;run=null;synth?.cancel();
@@ -403,25 +405,40 @@ const ask1=ask;ask=q=>{const x=ITEM[q.id],job=q.jn?`<p class="note">Nhiệm vụ
   case 'cmp':return `${k('Chọn đúng chữ. '+lvName(q.lv))}<p class="q">${esc(x.v)}</p>${tm}<div class="two">${q.o.map((z,i)=>`<button data-a="bo" data-i="${i}">${q.lv===1?rb(z,ITEM[BZ[z]].p,'cz'):`<span class="ho" lang="zh-CN">${z}</span>`}</button>`).join('')}</div>`;
   case 'card':return `${k(q.card?'Đọc thẻ lộ trình':'Hiểu chữ trên màn hình')}<p class="q">${q.cmd}</p>${q.card?route(q.lv):''}${bopts(q,hanOr).replace(' one',q.card?'':' one')}`;
   case 'pick':return `${k('Chọn một dòng')}<p class="q">${q.cmd}</p><div class="sim">${q.o.map(([a,b],i)=>`<button class="rowb" data-a="bo" data-i="${i}" lang="zh-CN"><b>${a}</b><span>${b}</span></button>`).join('')}</div><p class="dim cap">Mô phỏng để luyện, tên quán và số liệu là ví dụ.</p>`;
-  case 'ime':return `${k('Gõ pinyin không dấu, rồi chọn đúng chữ')}<p class="q">Bạn muốn ${q.cmd}</p><input id="ime" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gõ pinyin" placeholder="${TOUCH?'Chạm vào đây để gõ':'Gõ ở đây'}"><div id="cand" class="cand"></div><p><button class="txt" data-a="imeno">Không nhớ, xem đáp án</button></p>`;
+  case 'ime':return `${k('Gõ pinyin không dấu, rồi chọn đúng chữ Hán')}<p class="q">Bạn muốn ${q.cmd}</p><input id="ime" type="text" name="tim-cho" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Gõ pinyin" placeholder="${TOUCH?'Chạm vào đây để gõ':'Gõ ở đây'}"><div id="cand" class="cand" aria-live="polite"></div><div class="row"><button class="go" data-a="imeok">Chấm</button><button class="txt" data-a="imeno">Không nhớ, xem đáp án</button></div><p class="dim">Dùng bàn phím 拼音 thì chọn chữ ngay trên bàn phím. Dùng bàn phím chữ cái thì chọn chữ hiện ra dưới ô.</p>`;
   case 'read':{q.o??=shuf([x.v,...shuf([...new Set(Object.values(BZ).map(i=>ITEM[i].v))].filter(v=>v!==x.v)).slice(0,3)]);q.k=q.o.indexOf(x.v);return `<p class="kind">${q.lab||'Baidu Maps: chữ này nghĩa là gì?'}</p><p class="zh" lang="zh-CN">${esc(x.z)}</p><div class="two one">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`}
   }return ask1(q)};
-/* chấm: đúng thì tự qua câu, sai thì chỉ chỗ đúng rồi chờ */
-function bans(ok,you){const q=S.q,x=ITEM[q.id],ms=(performance.now()-q.t0)/1000;if(q.dn)return;q.dn=1;S.sum+=ok?1:0;S.cnt++;S.log.push([q,ok?1:0,['bm']]);
-  if(x){if(!ok){mark(q.id,0);const m=day(S.day).miss??={};m[q.id]=(m[q.id]||0)+1;note(['bm'],(you&&ITEM[you]?ITEM[you].z+' → ':'')+x.z)}else if(st.s[q.id]&&!q.re)mark(q.id,1)}
-  $('.tick')?.classList.add('stop');if(ok&&q.lv===3)S.tm.push(ms);save();
-  document.querySelectorAll('#q button').forEach(b=>{b.disabled=true;if(b.dataset.w===q.id||q.o&&b.dataset.a==='bo'&&[].concat(q.o[+b.dataset.i])[0]===q.r)b.classList.add('y')});
-  if(ok){const p=document.createElement('p');p.className='flash '+(q.lv===3&&ms>=3?'slow':'');p.setAttribute('role','status');p.textContent=q.lv===3?(ms<3?`Đúng, ${ms.toFixed(1)} giây`:`Đúng nhưng chậm: ${ms.toFixed(1)} giây`):'Đúng';$('#q').append(p);
-    if(q.lv===3&&ms>=3&&S.again&&!q.re)S.again(q);if(x&&!q.ex&&q.lv<3)speak(x.z);setTimeout(()=>{if(S.q===q&&view.n==='lesson')next()},auto);return}
-  if(S.again)S.again(q);const y=ITEM[you],el=document.createElement('div');el.className='res s0';
-  el.innerHTML=`<h3>${you===DANGER&&q.id!==DANGER?'Dừng: nút này gọi xe ngay':'Sai'}</h3>${y&&y!==x?`<p class="why">Bạn chạm <span lang="zh-CN">${esc(y.z)}</span>: ${esc(y.v)}.</p>`:''}${q.r&&!(x&&x.z===q.r)?`<p class="why">Đáp án: <b>${esc(q.r)}</b></p>`:''}${x?rb(x.z,x.p)+`<p class="vi">${esc(x.v)}</p>${x.n?`<p class="why">${esc(x.n)}</p>`:''}`+ears(x.z):''}<button class="go" data-a="next">Tiếp</button>`;
-  $('#q').append(el);S.res={r:{s:0,tags:[]},x:x||{},raw:''};el.scrollIntoView({block:'end',behavior:'smooth'})}
-function imeIn(e){const q=S.q,v=e.value.trim(),k=G.plain(v).replace(/[^a-z]/g,''),c=$('#cand');if(q.dn)return;
-  if(v===q.r)return bans(true);c.innerHTML=k===q.py?q.o.map((z,i)=>`<button data-a="bo" data-i="${i}" lang="zh-CN">${z}</button>`).join(''):k.length>=q.py.length?'<p class="dim">Chưa ra chữ cần tìm. Xem lại pinyin.</p>':''}
+/* chấm: đúng thì tự qua câu, sai thì chỉ chỗ đúng rồi chờ. you: mã chữ đã chạm, msg: giải thích riêng */
+function bans(ok,you,msg){const q=S.q,x=ITEM[q.id],ms=(performance.now()-q.t0)/1000;if(q.dn)return;q.dn=1;S.sum+=ok?1:0;S.cnt++;S.log.push([q,ok?1:0,['bm']]);
+  if(!ok)note(['bm'],(ITEM[you]?ITEM[you].z+' → ':'')+(x?.z||q.r));
+  if(x){if(!ok){mark(q.id,0);const m=day(S.day).miss??={};m[q.id]=(m[q.id]||0)+1}else if(st.s[q.id]&&!q.re)mark(q.id,1)}
+  $('.tick')?.classList.add('stop');if(ok&&q.lv===3)S.tm.push(ms);save();{const e=$('#ime');if(e){e.setAttribute('readonly','');e.blur();$('#cand').innerHTML=''}}
+  document.querySelectorAll('#q button').forEach(b=>{b.disabled=true;if(b.dataset.w&&b.dataset.w===q.id||b.dataset.a==='opt'&&+b.dataset.i===q.k||q.o&&b.dataset.a==='bo'&&[].concat(q.o[+b.dataset.i])[0]===q.r)b.classList.add('y')});
+  if(ok){const p=document.createElement('p');p.className='flash '+(q.lv===3&&ms>=3?'slow':'');p.setAttribute('role','status');p.textContent=q.lv===3?(ms<3?`Đúng, ${ms.toFixed(1)} giây`:`Đúng nhưng chậm: ${ms.toFixed(1)} giây`):q.t==='ime'?`Đúng: ${q.r}, ${q.sol.p}`:'Đúng';(q.t==='ime'?$('#cand'):$('#q')).append(p);
+    if(q.lv===3&&ms>=3&&S.again&&!q.re)S.again(q);
+    const w=n=>new Promise(r=>setTimeout(r,n)),z=auto&&!q.ex&&(q.t==='ime'?q.r:['tap','cmp'].includes(q.t)&&q.lv===2?x?.z:''); // đọc hết chữ rồi mới qua câu
+    Promise.all([w(auto),z&&Promise.race([speak(z),w(2200)])]).then(()=>{if(S.q===q&&view.n==='lesson')next()});return}
+  if(S.again)S.again(q);if(q.ev)document.querySelectorAll('#q [data-z]').forEach(e=>{if(q.ev.includes(e.dataset.z))e.classList.add('hl')});
+  const y=ITEM[you],X=q.sol||x,el=document.createElement('div');el.className='res s0';
+  el.innerHTML=`<h3>${you===DANGER&&q.id!==DANGER?'Dừng: nút này gọi xe ngay':'Sai'}</h3>${msg?`<p class="why">${esc(msg)}</p>`:y&&you!==q.id?`<p class="why">Bạn chạm <span lang="zh-CN">${esc(y.z)}</span>: ${esc(y.v)}.</p>`:''}${q.r&&X?.z!==q.r?`<p class="why">Đáp án: <b>${esc(q.r)}</b>${q.ev?'. Xem dòng viền xanh trên thẻ.':''}</p>`:''}${X?rb(X.z,X.p)+`<p class="vi">${esc(X.v)}</p>${X.n?`<p class="why">${esc(X.n)}</p>`:''}`+ears(X.z):''}<button class="go" data-a="next">Tiếp</button>`;
+  $('#q').append(el);S.res={r:{s:0,tags:[]},x:X||{},raw:''};el.scrollIntoView({block:q.ev?'nearest':'end',behavior:'smooth'})}
+/* ô gõ chữ: nhận cả bàn phím 拼音 (ra thẳng chữ Hán) lẫn bàn phím chữ cái */
+const hz1=v=>v.replace(/[\s，。,.？?！!]/g,'');
+function pyOK(v,q){const k=G.plain(v).replace(/[^a-z]/g,''),t=s=>s.replace(/[sfrxj]/g,'');if(k===q.py)return true;
+  return /[^\x00-\x7f]/.test(v)&&t(k)===t(q.py)} // Telex biến s f r x j thành dấu: meishi -> meíhi
+function imeIn(e){const q=S.q,v=hz1(e.value),c=$('#cand');if(q?.t!=='ime'||q.dn)return;
+  if(v===q.r||q.alt.includes(v))return bans(true);
+  if(HAN.test(v)){const w=q.w.find(x=>x[0]===v);c.innerHTML=`<p class="tip">${w?`${v}: ${w[1]}. Cùng âm nhưng sai chữ, xoá đi chọn chữ khác.`:'Chưa phải chữ cần tìm.'}</p>`;return}
+  c.innerHTML=pyOK(e.value,q)?q.o.map((z,i)=>`<button data-a="bo" data-i="${i}" lang="zh-CN">${z}</button>`).join(''):''}
+function imeOK(){const q=S.q,e=$('#ime'),v=hz1(e.value);if(q.dn)return;if(!v)return toast('Gõ vào ô đã.');
+  if(v===q.r||q.alt.includes(v))return bans(true);
+  if(HAN.test(v)){const w=q.w.find(x=>x[0]===v);return bans(false,'',w?`${v} là "${w[1]}". Cùng âm ${q.py} nhưng khác chữ.`:`Bạn gõ ${v}.`)}
+  if(pyOK(e.value,q)){imeIn(e);return toast('Pinyin đúng rồi. Giờ chọn một chữ Hán ở dưới ô.')}
+  bans(false,'',`Bạn gõ ${e.value.trim()}. Cần gõ ${q.py}.`)}
 
 /* trang chính của phần */
 VIEWS.bmap=()=>{const t=st.bm?.test,f=st.bm?.f;return `<div class="lesson"><div class="row"><button data-a="tab" data-k="home">Về</button><b>${[1,2,3,4].filter(bDone).length}/4 bài</b><span></span></div></div><section><h1 style="margin-top:20px">Dùng Baidu Maps</h1><p>Nhìn chữ Hán là biết bấm đâu. Màn hình trong bài là mô phỏng, không phải app Baidu.</p>
-  <div class="legs">${[1,2,3,4].map(k=>{const L=st.bm?.l?.[k],n=bN[k]??=bsteps(k).length;return `<button data-a="bl" data-i="${k}"><b>Bài ${k}: ${BL(k).t.toLowerCase()}</b><em>${L?.done?'Xong':'15 phút'}</em><span>${BL(k).x.length} chữ, học ngày ${k<4?2:3}${L?.i?`. Đang dở, học tiếp từ bước ${L.i+1}`:''}</span><div class="bar"><i class="${L?.done?'f':''}" style="width:${L?.done?100:(L?.i||0)/n*100}%"></i></div></button>`}).join('')}
+  <div class="legs">${[1,2,3,4].map(k=>{const L=st.bm?.l?.[k],n=bN[k]??=bsteps(k).length;return `<button data-a="bl" data-i="${k}"><b>Bài ${k}: ${BL(k).t.toLowerCase()}</b><em>${L?.done?'Xong':'10–15 phút'}</em><span>${BL(k).x.length} chữ, học ngày ${k<4?2:3}${L?.i?`. Đang dở, học tiếp từ bước ${L.i+1}`:''}</span><div class="bar"><i class="${L?.done?'f':''}" style="width:${L?.done?100:(L?.i||0)/n*100}%"></i></div></button>`}).join('')}
   <button data-a="bthi"><b>Thi cuối phần</b><em>${t?Math.round(t.sc*100)+'%':'Chưa thi'}</em><span>3 nhiệm vụ, không gợi ý. Đạt từ 80%</span></button></div>
   <h2>Luyện thêm</h2><div class="legs"><button data-a="bfast"><b>Chạm nhanh</b><em>${f?f.avg.toFixed(1)+' giây':''}</em><span>20 nút, mục tiêu dưới 3 giây mỗi nút</span></button><button data-a="broute"><b>Đọc thẻ lộ trình</b><em></em><span>机场站 → 深圳北站, 10 câu hỏi</span></button><button data-a="blook"><b>Chữ dễ nhầm</b><em></em><span>上车/下车, 进站口/出站口, 少步行/少换乘</span></button><button data-a="bbook"><b>Sổ tay Baidu Maps</b><em></em><span>Tra lại và sửa từng mục</span></button></div></section>`};const bN={};
 /* sổ tay */
@@ -468,7 +485,7 @@ const ACT={
  quit:()=>{const s=S;save();if(s.part==='bd'){go('bmap');return toast(s.bx?'Bài thi dở không tính, lần sau thi lại từ đầu.':'Đã lưu chỗ đang học.')}if(s.part===2&&s.res&&s.next)s.next();if(!s.exam&&secs(s.day,s.part)>=goal(s.day,s.part)*60)return finishPart(s.day,s.part,`Trả lời ${s.cnt} câu, được ${s.sum} điểm.`);go(s.part===4?'dlgs':'home',{day:s.day});toast(s.exam?'Bài thi dở không tính, lần sau thi lại từ đầu.':s.g?'Đã lưu các câu vừa đáp. Tình huống này chơi lại từ đầu.':'Đã lưu chỗ đang học.')},
  next:()=>next(),check:()=>{const v=$('#ans').value;if(!v.trim())return toast('Gõ câu trả lời đã.');grade(v)},
  giveup:()=>{const q=S.q,x=q.t==='dict'?q.it:ITEM[q.id];if(x)finish({s:0,tags:['word'],m:'Chưa nhớ thì xem, nói theo hai lần. Câu này sẽ quay lại.'},x,'');else grade('')},
- opt:b=>{const q=S.q,i=+b.dataset.i,k=q.t==='pair'?q.i:q.k,ok=i===k;document.querySelectorAll('.two button').forEach((e,j)=>{e.disabled=true;if(j===k)e.className='y';else if(j===i)e.className='n'});
+ opt:b=>{if(S.part==='bd'){const i=+b.dataset.i;if(i!==S.q.k)b.classList.add('n');return bans(i===S.q.k,'',i===S.q.k?'':'Bạn chọn: '+S.q.o[i]+'.')}const q=S.q,i=+b.dataset.i,k=q.t==='pair'?q.i:q.k,ok=i===k;document.querySelectorAll('.two button').forEach((e,j)=>{e.disabled=true;if(j===k)e.className='y';else if(j===i)e.className='n'});
    const t=q.t==='read'?'bm':q.t==='mean'?'ear':q.t==='tone'?'tone':{'Thanh điệu':'tone','Số hay lẫn':q.o[0][0]==='十二'?'12-20':'num','Cốc hay chai':'bp-coc'}[q.g]||q.g,x=q.t==='read'?ITEM[q.id]:q.t==='tone'||q.t==='mean'?{z:q.z,p:q.p,v:q.v||''}:{z:q.o[k][0],p:q.o[k][1],v:q.o[k][2]};finish({s:ok?1:0,tags:ok?[]:[t],m:ok?'':TG[t][1]},x,'')},
  say:b=>speak(b.dataset.z,b.dataset.slow),rec:record,mine,ab:b=>ab(b.closest('.rec').dataset.z),
  lv:b=>{st.h.lv=+b.dataset.n;st.h.w=[];save();if(view.n==='lesson'){S.q.chips=null;draw()}else render()},
@@ -480,8 +497,8 @@ const ACT={
  delcard:()=>{if(!view.del){view.del=1;$('[data-a=delcard]').textContent='Bấm lần nữa để xoá';return}st.c=mineC().filter((_,i)=>i!==view.i);save();go('book')},
  bm:()=>go('bmap'),bl:b=>lesson(+b.dataset.i),bfast:fast,broute:readRoute,blook:look,bthi,bbook:()=>{topic=1;find='';go('book')},
  sim:b=>bans(b.dataset.w===S.q.id,b.dataset.w),
- bo:b=>{const q=S.q,o=q.o[+b.dataset.i],v=Array.isArray(o)?o[0]:o;b.classList.add(v===q.r?'y':'n');bans(v===q.r,BZ[v])},
- imeno:()=>bans(false),
+ bo:b=>{const q=S.q,o=q.o[+b.dataset.i],v=Array.isArray(o)?o[0]:o;b.classList.add(v===q.r?'y':'n');const w=q.t==='ime'&&q.w.find(x=>x[0]===v);bans(v===q.r,BZ[v],w?`${v} là "${w[1]}". Cùng âm ${q.py} nhưng khác chữ.`:v===q.r||BZ[v]?'':'Bạn chọn: '+v+'.')},
+ imeno:()=>bans(false,'','Chưa nhớ thì xem lại, câu này sẽ quay lại.'),imeok:()=>imeOK(),
  edbd:b=>go('edbd',{i:b.dataset.i}),
  savebd:()=>{const c={at:NOW()};for(const k of 'zpvn')c[k]=$('#f'+k).value.trim();if($('#fok')?.checked)c.okd=1;if(!c.z||!c.v){$('#fe').textContent='Cần có chữ Hán và nghĩa.';return}
   if(!split3(c.z,c.p).ok&&!view.sure){view.sure=1;$('#fe').textContent='Pinyin chưa khớp với chữ Hán. Xem lại, hoặc bấm Lưu lần nữa để giữ nguyên.';return}
@@ -495,8 +512,10 @@ const ACT={
  reset:()=>{if(!view.sure){view.sure=1;$('[data-a=reset]').textContent='Bấm lần nữa: xoá hết tiến độ';return}const {c,set,be}=st;st={...fresh(),r:NOW(),c,set,...(be&&{be})};save();go('home');toast('Đã xoá tiến độ. Thẻ của bạn vẫn còn.')}
 };
 function extra(n){const q=shuf(known(7)).sort((a,b)=>st.s[a][0]-st.s[b][0]).slice(0,40).map(say);if(!q.length)return toast('Chưa có câu nào để ôn.');open({day:n,part:1,left:()=>`còn ${q.length+1}`,next:()=>q.shift(),again:x=>q.splice(3,0,{t:x.t,id:x.id}),end(){finishPart(n,1,'Hết lượt luyện thêm.')}})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&(e.target.id==='ans'||view.n==='lesson'&&S?.res&&(e.target===document.body||e.target.id==='ime'))){e.preventDefault();if(!S.res)ACT.check();else next()}else if(e.key==='Escape'&&!$('#big').hidden)ACT.shut()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)ACT[b.dataset.a](b);else if(!b&&e.target.closest('.sim')&&S?.q?.t==='tap'&&!S.q.dn&&view.n==='lesson')toast('Chỗ này chỉ để xem. Chạm vào ô có nền màu.')});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&(e.target.id==='ans'||e.target.id==='ime'||view.n==='lesson'&&S?.res&&e.target===document.body)){e.preventDefault();if(S.res)next();else if(S.q.t==='ime')imeOK();else ACT.check()}else if(e.key==='Escape'&&!$('#big').hidden)ACT.shut()});
+// bàn phím 拼音: chữ chọn xong chỉ báo bằng compositionend
+document.addEventListener('compositionend',e=>{if(e.target.id==='ime')setTimeout(()=>{if(e.target.isConnected)imeIn(e.target)},0)});
 document.addEventListener('input',e=>{if(e.target.id==='ime'&&!e.isComposing)imeIn(e.target);if(e.target.id==='find'){find=e.target.value.trim();$('#blist').innerHTML=blist()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='vo'){st.set.voice=t.value;save()}if(t.id==='ra'){st.set.rate=+t.value;save()}if(t.id==='imf'&&t.files[0])t.files[0].text().then(doImport)});
 render();
