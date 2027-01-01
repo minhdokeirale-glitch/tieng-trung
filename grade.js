@@ -35,6 +35,11 @@ function toks(s,spell){ // -> [{c?:chữ Hán, s:[âm tiết]}]
 const LEADH=/^(请问|请|你好|您好|那|好的|师傅|哦|嗯|对)/,TAILH=/[啊呢吧呀啦哦哈]$/;
 const eqT=(a,b)=>a.c&&b.c&&a.c===b.c||a.s.some(x=>b.s.includes(x));
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>eqT(x,b[i]));
+// gõ chữ Hán thì phải đúng chữ, trùng âm chưa đủ (骑士 không phải 其实). Gõ pinyin thì so âm
+const ALT=['他她它','你您','的得地','做作','吗嘛','元圆','账帐','哦噢喔'];
+const eqC=(a,b)=>!a.c||!b.c||a.c===b.c||ALT.some(g=>g.includes(a.c)&&g.includes(b.c));
+const lech=(u,t)=>u.map((x,i)=>[x,t[i]]).filter(([a,b])=>!eqC(a,b));
+const saiChu=w=>({s:.5,tags:['chu'],m:'Đúng âm, sai chữ: '+w.slice(0,3).map(([a,b])=>`${a.c} phải là ${b.c}`).join(', ')+'.'});
 // khớp chuỗi pinyin viết liền, không phụ thuộc cách tách
 function glued(raw,t){const u=plain(raw).replace(/[^a-z]/g,'');if(!u||/[\u4e00-\u9fff\d]/.test(raw))return false;
   let pos=new Set([0]);for(const x of t){const nx=new Set();for(const p of pos)for(const y of x.s)if(u.startsWith(y,p))nx.add(p+y.length);if(!nx.size)return false;pos=nx}
@@ -42,7 +47,7 @@ function glued(raw,t){const u=plain(raw).replace(/[^a-z]/g,'');if(!u||/[\u4e00-\
 const clean=z=>z.replace(/[，。？！：、\s]/g,'');
 function forms(z){z=clean(z);const f=[z],a=z.replace(TAILH,''),b=z.replace(LEADH,'');for(const x of [a,b,b.replace(TAILH,'')])if(x&&!f.includes(x))f.push(x);return f}
 const LEADP=[['qing','wen'],['qing'],['ni','hao'],['nin','hao'],['na'],['hao','de'],['shi','fu'],['dui']],TAILP=['a','ne','ba','ya','la','o'];
-function uforms(u){const f=[u];const one=x=>{const r=[];for(const l of LEADP)if(x.length>l.length&&l.every((s,i)=>x[i].s.includes(s)))r.push(x.slice(l.length));
+function uforms(u){const f=[u];const one=x=>{const r=[];for(const l of LEADP)if(x.length>l.length&&l.every((s,i)=>x[i].s.includes(s)&&(!x[i].c||'请问你您好那的师傅对'.includes(x[i].c))))r.push(x.slice(l.length));
     const e=x[x.length-1];if(x.length>1&&(e.c?/[啊呢吧呀啦哦]/.test(e.c):TAILP.includes(e.s[0])))r.push(x.slice(0,-1));return r};
   for(let i=0;i<f.length&&f.length<12;i++)f.push(...one(f[i]));return f}
 function align(u,t){ // khoảng cách sửa, trả về các cặp
@@ -67,6 +72,7 @@ const TAG={
  'duzi':['Quên dùzi (bụng)','Thiếu 肚子 dùzi thì người nghe không biết đau hay khó chịu ở đâu.'],
  'order':['Ngược trật tự từ',''],
  'half':['Câu hai ý chỉ đáp một',''],
+ 'chu':['Đúng âm, sai chữ','Bàn phím gợi ý nhiều chữ cùng âm. Nhìn mặt chữ rồi hãy chọn.'],
  'num':['Sai con số','Con số khác hẳn nên không tính nửa điểm. Nghe hoặc đọc lại từng hàng.'],
  'neg':['Lẫn hoặc thiếu 不 / 没','Thiếu hay thừa từ phủ định là đảo nghĩa cả câu.'],
  'miss':['Thiếu hoặc thừa từ',''],
@@ -99,19 +105,21 @@ function orderRule(z){
   return 'Đủ từ nhưng sai chỗ. Khung chung: ai → khi nào → ở đâu → làm gì.'}
 const NUMC=/[零一二两三四五六七八九十百千半幺]/;
 const numsOf=z=>(clean(z).replace(/一(下|点|些|起|共|直|定|样)|第一|(.)一\2/g,'').match(/[零一二两三四五六七八九十百千半幺]+/g)||[]).filter(x=>x!=='一'&&x!=='半');
-const has=(u,z)=>{const t=toks(z);if(!t.length)return -1;for(let i=0;i+t.length<=u.length;i++)if(t.every((x,k)=>eqT(u[i+k],x)))return i;return -1};
+const has=(u,z)=>{const t=toks(z);if(!t.length)return -1;let lo=-1;for(let i=0;i+t.length<=u.length;i++)if(t.every((x,k)=>eqT(u[i+k],x))){if(t.every((x,k)=>eqC(u[i+k],x)))return i;if(lo<0)lo=i}return lo}; // ưu tiên chỗ đúng mặt chữ
 const cnt=(u,h)=>u.filter(x=>eqT(x,{c:h,s:C2S[h]})&&(!x.c||x.c===h)).length;
 const show=x=>x.c||x.s[0];
 function exact(raw,acc,strict){ // strict: câu hai ý, không được bỏ chữ 对/好 ở đầu câu mẫu
   const us=[toks(raw),toks(raw,true)].flatMap(uforms);
-  for(const a of acc)for(const f of strict?[clean(a),clean(a).replace(TAILH,'')]:forms(a)){const t=toks(f);if(glued(raw,t))return a;for(const u of us)if(same(u,t))return a}
-  return null}
+  let best=null; // {a: cách nói khớp, w: các chữ trùng âm nhưng sai mặt chữ}
+  for(const a of acc)for(const f of strict?[clean(a),clean(a).replace(TAILH,'')]:forms(a)){const t=toks(f);if(glued(raw,t))return {a,w:[]};
+    for(const u of us)if(same(u,t)){const w=lech(u,t);if(!w.length)return {a,w};if(!best||w.length<best.w.length)best={a,w}}}
+  return best}
 // it: {z, a:[cách nói khác], n: ghi chú}
 function sentence(raw,it){
   const acc=[it.z,...(it.a||[])];
   if(!toks(raw).length)return {s:0,tags:['word'],m:'Chưa có câu trả lời.'};
   const ok=exact(raw,acc);
-  if(ok)return {s:1,tags:[],m:ok===it.z?'':'Cách nói này cũng đúng.'};
+  if(ok)return ok.w.length?saiChu(ok.w):{s:1,tags:[],m:ok.a===it.z?'':'Cách nói này cũng đúng.'};
   let best=null;for(const a of acc)for(const f of forms(a))for(const u of uforms(toks(raw))){const t=toks(f),r=align(u,t);r.k=r.cost/Math.max(t.length,1);r.u=u;r.t=t;r.z=f;if(!best||r.k<best.k-1e-9)best=r}
   const {u,t,p,z}=best,tags=[];
   const sorted=x=>x.map(y=>y.s[0]).sort().join(' ');
@@ -143,15 +151,19 @@ function sentence(raw,it){
 // lượt hội thoại: u {z,a,k:[[nhãn,[từ khoá]]]}
 function reply(raw,u){
   const T=toks(raw);if(!T.length)return {s:0,tags:['word'],m:'Chưa có câu trả lời.'};
-  if(exact(raw,[u.z,...u.a],u.k.length>1))return {s:1,tags:[],m:''};
+  const ex=exact(raw,[u.z,...u.a],u.k.length>1);if(ex)return ex.w.length?saiChu(ex.w):{s:1,tags:[],m:''};
   const vs=[T,toks(raw,true)],allow=[u.z,...u.a].join('|');
-  const hit=u.k.map(([,ks])=>ks.some(k=>vs.some(t=>{const i=has(t,k);if(i<0)return false;
-    const pv=t[i-1];if(pv&&!/^[不没]/.test(k)&&(eqT(pv,{s:['bu']})||eqT(pv,{s:['mei']}))&&!new RegExp('[不没]'+k).test(allow))return false;return true})));
+  const sai=[];
+  const hit=u.k.map(([,ks])=>{let w=null;const ok=ks.filter(k=>vs.some(t=>{const i=has(t,k);if(i<0)return false;
+    const pv=t[i-1];if(pv&&!/^[不没]/.test(k)&&(eqT(pv,{s:['bu']})||eqT(pv,{s:['mei']}))&&!new RegExp('[不没]'+k).test(allow))return false;
+    const kt=toks(k),l=lech(t.slice(i,i+kt.length),kt);if(!w||l.length<w.length)w=l;return true})).length>0;
+    if(ok&&w.length)sai.push(...w);return ok});
   const lost=u.k.filter((_,i)=>!hit[i]).map(k=>k[0].toLowerCase());
   const r=sentence(raw,u);
   if(!lost.length){
     if(r.tags[0]==='order'||r.tags.includes('chi'))return r;
     if(r.tags.includes('yi')&&r.s)return r;
+    if(sai.length)return saiChu(sai);
     return {s:1,tags:[],m:T.length<toks(u.z).length*.5?'Đủ ý, người ta hiểu. Nhưng hơi cụt, thử nói trọn như câu dưới.':'Đủ ý. So với câu chuẩn bên dưới xem khác chỗ nào.'}}
   if(u.k.length>1&&lost.length<u.k.length)return {s:.5,tags:['half',...r.tags.filter(x=>!['miss','word','num','neg','order'].includes(x))],m:`Mới đáp ${u.k.length-lost.length} trên ${u.k.length} ý, còn thiếu: ${lost.join(', ')}.`};
   if(r.s)return r;
