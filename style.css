@@ -125,7 +125,13 @@ main.full{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .hero~.play{justify-content:center}.hero~.play button{flex:0 1 auto}.hero~.why,.hero~.play+.dim{text-align:center;text-wrap:balance}.kind:has(+.hero){text-align:center}.hero~h3{color:var(--dim);font-size:16px}
 @media(max-width:380px){.metro i{line-height:36px}.metro:has(:nth-child(8)) i{line-height:32px}}
 .nut{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}.nut .play,.nut .rec,.nut .rec .row{display:contents}.nut button{flex:1 1 auto;min-width:max-content;padding-inline:8px;font-size:16px}.res .nut button{background:var(--bg)}.nut .rec .live{background:#c4161f}.nut .rec p{flex-basis:100%;text-align:center}
-#q>.kind+.play:has(+.two){margin-top:auto}#q>.kind+.play:has(+.two) button{min-height:84px;font-size:19px}
+/* câu chọn đáp án: câu hỏi, nút nghe và đáp án đi liền một cụm, đặt giữa màn */
+#q:has(>.two,>.xl1):not(:has(>.res)){justify-content:center;padding-bottom:5vh}#q:has(>.two,>.xl1):not(:has(>.res))>:is(.two,.xl1){margin-top:22px;padding-top:0}#q:has(>.two,>.xl1):not(:has(>.res))>.xl1{padding-top:8px}
+.loa{justify-content:center;align-items:center;gap:14px;margin:18px 0 10px}.loa button{flex:none;border-radius:99px;padding-inline:20px}.loa .to{width:76px;height:76px;padding:0;display:grid;place-items:center;background:var(--blue);color:#fff}.loa .to svg{width:40px;height:40px}.loa .to:active{transform:scale(.95)}
+#q>.loa:has(+.two){flex-direction:column}#q>.loa:has(+.two) .to{width:108px;height:108px}#q>.loa:has(+.two) .to svg{width:56px;height:56px}
+#q:has(>.loa):not(:has(>.res))>.kind{font:600 21px/1.35 var(--h);color:var(--ink);text-align:center;text-wrap:balance}#q:has(>.loa)>.q{text-align:center;text-wrap:balance;margin:10px 0 0}#q:has(>.loa)>.vi{text-align:center}
+@media(max-height:660px){#q>.loa:has(+.two){flex-direction:row}#q>.loa:has(+.two) .to{width:76px;height:76px}#q>.loa:has(+.two) .to svg{width:40px;height:40px}#q:has(>.two):not(:has(>.res)){padding-bottom:0}}
+@media(min-width:600px){main>.lesson,main>#q{padding-inline:calc(50vw - 270px)}}
 main.full:has(.lesson)~#toast{bottom:auto;top:calc(96px + env(safe-area-inset-top,0px))}
 .tron .zh{font-size:var(--hs);line-height:1.25;margin:26px 0 8px}.hero.bo .zh{font-size:84px;line-height:1.15;margin:0}.hero.bo .vi{font-size:20px;margin-top:4px}
 .bol button{display:grid;grid-template-columns:52px minmax(96px,auto) 1fr;gap:12px;align-items:center;padding:8px 0}.bol button>b{font-size:42px;line-height:1.1;font-weight:600}.bol .rb{justify-content:flex-start;margin:0}.bol small{display:block;color:var(--dim);font-size:15px}
