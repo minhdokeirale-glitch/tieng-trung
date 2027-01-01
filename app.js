@@ -282,14 +282,38 @@ function ask(q){const lv=S.exam?0:st.h.lv;
   case 'tone':return `<p class="kind">Thanh mấy?</p><p class="q">${G.plain(q.p)}</p>${loa(q.z)}<div class="two">${['1 ngang cao','2 đi lên','3 xuống thấp','4 giáng mạnh'].map((o,i)=>`<button data-a="opt" data-i="${i}" style="min-height:72px">${o}</button>`).join('')}</div>`;
   }}
 const autoplay=q=>{const z=q.t==='u'?ITEM[q.id].said.z:q.t==='dict'?q.it.z:q.t==='say'?(S.exam?null:ITEM[q.id].z):q.t==='teach'?q.x.z:q.t==='mc'?(laTu(q)?null:mcX(q).z):q.t==='mat'||q.t==='bo'?null:q.t==='how'||q.t==='voc'?null:q.t==='bt'||q.t==='read'?ITEM[q.id].z:q.t==='tap'&&q.lv===1?ITEM[q.id].z:q.t==='pat'?q.p.s[0].z:q.z;if(z)speak(z)};
-function parseNum(r,q){r=r.trim().toLowerCase();if(q.t==='price')return Math.abs(parseFloat(r.replace(',','.').replace(/[^\d.]/g,''))-q.v)<.001;
-  if(q.t==='room')return r.replace(/\D/g,'')===q.v;
-  let m=r.match(/^(\d{1,2})\s*[:h.,giờ\s-]+\s*(\d{1,2})?/)||r.match(/^(\d{1,2})(\d{2})$/)||r.match(/^(\d{1,2})()$/);if(!m)return false;return (+m[1])%12===q.h%12&&(+(m[2]||0))===q.m}
+// câu trả lời số gõ kiểu nào cũng nhận: 20, 3.400, 二十块, cả câu 一共二十块, ershi kuai. docSo đổi hết về chuỗi chữ Hán chỉ số
+const SYSO={ling:'零',yi:'一',er:'二',liang:'两',san:'三',si:'四',wu:'五',liu:'六',qi:'七',ba:'八',jiu:'九',shi:'十',bai:'百',qian:'千',yao:'幺',kuai:'块',yuan:'块',mao:'毛',dian:'点',ban:'半',ke:'刻',cha:'差',fen:'分'},CS='零一二三四五六七八九';
+function docSo(raw,q){let r=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/(\d)\s*(?:kuai|元|圆)\s*(?=\d)/g,'$1块');
+  if(q.t==='price')r=r.replace(/一共|一点|yi\s*gong|pian\s*yi|yi\s*dian/g,' ');
+  if(q.t==='time')r=r.replace(/hang\s*ban/g,' ');
+  return G.toks(r,q.t==='room').map(x=>x.c?({元:'块',圆:'块',角:'毛',俩:'两',〇:'零',钟:''}[x.c]??(/[零一二两三四五六七八九十百千幺块毛点半刻差分]/.test(x.c)?x.c:' ')):q.t==='room'&&x.s[0]==='shi'?' ':SYSO[x.s[0]]||' ').join('')}
+function hanSo(s){ // 三百八 = 380, 三百零八 = 308
+  if(!s||/[^零一二两三四五六七八九十百千]/.test(s))return NaN;const d=c=>c==='两'?2:CS.indexOf(c);
+  if(!/[十百千]/.test(s))return +[...s].map(d).join('');
+  let t=0,c=0,u=0,z=0;for(const x of s){const k={十:10,百:100,千:1000}[x];if(k){t+=(c||1)*k;c=0;u=k;z=0}else if(x==='零')z=1;else c=d(x)}
+  return t+(c&&u>=100&&!z?c*u/10:c)}
+function giaHan(s){const m=s.trim().match(/^([^块毛\s]+)(?:块(?:([^块毛\s]{1,2})毛?)?)?$/);if(!m)return NaN;const h=m[2]?m[2]==='半'?.5:m[2].length===1?hanSo(m[2])/10:NaN:0;return hanSo(m[1])+h}
+function gioHan(s){s=s.replace(/\s/g,'');const g=h=>hanSo(h),p=x=>!x?0:x==='半'?30:/刻$/.test(x)?15*hanSo(x.slice(0,-1)):hanSo(x.replace(/分$/,'').replace(/^零(?=.)/,''));
+  let m=s.match(/^差(.+?[分刻])(.+)点$/);if(m)return [g(m[2])-1,60-p(m[1])];m=s.match(/^(.+)点差(.+)$/);if(m)return [g(m[1])-1,60-p(m[2])];
+  m=s.match(/^(.+)点(.*)$/);return m?[g(m[1]),p(m[2])]:null}
+function giaTri(raw){ // số tiền người học gõ, để so và để chỉ đúng chỗ nhầm
+  const r=raw.trim();if(/\d/.test(r)&&(/\d[.,]\d/.test(r)||!/[\u4e00-\u9fff]/.test(r))){const t=r.replace(/[^\d.,]/g,'').replace(/[.,]+$/,'');return /^\d{1,3}([.,]\d{3})+$/.test(t)?+t.replace(/[.,]/g,''):parseFloat(t.replace(',','.'))}
+  return giaHan(docSo(r,{t:'price'}))}
+function parseNum(r,q){r=r.trim().toLowerCase();const han=/[\u4e00-\u9fff]/.test(r);
+  // 吧 gõ bằng pinyin là ba, trùng âm với 八
+  const thu=f=>f(r)||/吧/.test(q.z||'')&&/\s*ba\W*$/.test(r)&&f(r.replace(/\s*ba\W*$/,''));
+  if(q.t==='price')return !!thu(t=>Math.abs(giaTri(t)-q.v)<.001||Math.abs(giaHan(docSo(t,q))-q.v)<.001);
+  if(q.t==='room')return !han&&r.replace(/\D/g,'')===q.v||docSo(r,q).replace(/\s/g,'').replace(/[幺一]/g,'1').replace(/[零二两三四五六七八九]/g,c=>c==='两'?2:CS.indexOf(c))===q.v;
+  const dung=(h,m)=>h%12===q.h%12&&m===q.m,x=gioHan(docSo(r,q));if(x&&dung(x[0]+12,x[1]))return true;if(han)return false;
+  const v=r.normalize('NFD').replace(/[\u0300-\u036f]/g,'');let m=v.match(/^(\d{1,2})\s*(?:gio|h)?\s*kem\s*(\d{1,2})/);if(m)return dung(+m[1]+11,60-m[2]);
+  m=v.match(/^(\d{1,2})\s*(?:gio|h)?\s*ruoi/);if(m)return dung(+m[1],30);
+  m=r.match(/^(\d{1,2})\s*[:h.,giờ\s-]+\s*(\d{1,2})?/)||r.match(/^(\d{1,2})(\d{2})$/)||r.match(/^(\d{1,2})()$/);return !!m&&dung(+m[1],+(m[2]||0))}
 function grade(raw){const q=S.q;let r,x;
   if(q.t==='say'||q.t==='dict'||q.t==='noi'){x=q.t==='dict'?q.it:ITEM[q.id];r=G.sentence(raw,{z:x.z,a:q.t==='dict'?[]:[...(x.a||[]),...(q.x?.a||[]),...(st.x[q.id]||[])],n:x.n})}
   else if(q.t==='u'){x=ITEM[q.id];r=G.reply(raw,{z:x.z,a:[...x.a,...(st.x[q.id]||[])],k:x.ks})}
   else{const ok=parseNum(raw,q);x={z:q.z,p:q.p,v:q.vi};
-    const n=raw.replace(/\D/g,''),c1220=q.v===12&&n==='20'||q.v===20&&n==='12';const tg=c1220?'12-20':q.t==='room'?'num':q.t;r=ok?{s:1,tags:[],m:''}:{s:0,tags:[tg],m:TG[tg][1]}}
+    const n=q.t==='price'?giaTri(raw):0,c1220=q.v===12&&n===20||q.v===20&&n===12;const tg=c1220?'12-20':q.t==='room'?'num':q.t;r=ok?{s:1,tags:[],m:''}:{s:0,tags:[tg],m:tg==='price'&&!/[百千]/.test(q.z)?(q.v%1?'Số đứng sau 块 là hào: 五块三 = 5,3 tệ.':'Nghe lại con số đứng trước 块.'):TG[tg][1]}}
   finish(r,x,raw)}
 function finish(r,x,raw){const q=S.q;S.res={r,x,raw};
   if(q.id&&ITEM[q.id]){const cu=st.s[q.id]?.[0]??-1;mark(q.id,r.s);if(r.s===1&&NHE.includes(q.t)){const o=st.s[q.id],b=Math.max(cu,Math.min(2,o[0]));o[0]=b;o[1]=NOW()+GAP[Math.min(2,b)]}if(r.s<1)(S.sai??={})[q.id]=1;else if(!q.vt&&S.sai)delete S.sai[q.id];const m=day(S.day).miss??={}; // câu sai trong ngày, chỉ gạch đi khi đúng ở ca tối
