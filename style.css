@@ -127,3 +127,5 @@ main.full{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .nut{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}.nut .play,.nut .rec,.nut .rec .row{display:contents}.nut button{flex:1 1 auto;min-width:max-content;padding-inline:8px;font-size:16px}.res .nut button{background:var(--bg)}.nut .rec .live{background:#c4161f}.nut .rec p{flex-basis:100%;text-align:center}
 #q>.kind+.play:has(+.two){margin-top:auto}#q>.kind+.play:has(+.two) button{min-height:84px;font-size:19px}
 main.full:has(.lesson)~#toast{bottom:auto;top:calc(96px + env(safe-area-inset-top,0px))}
+.tron .zh{font-size:var(--hs);line-height:1.25;margin:26px 0 8px}.hero.bo .zh{font-size:84px;line-height:1.15;margin:0}.hero.bo .vi{font-size:20px;margin-top:4px}
+.bol button{display:grid;grid-template-columns:52px minmax(96px,auto) 1fr;gap:12px;align-items:center;padding:8px 0}.bol button>b{font-size:42px;line-height:1.1;font-weight:600}.bol .rb{justify-content:flex-start;margin:0}.bol small{display:block;color:var(--dim);font-size:15px}

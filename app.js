@@ -221,6 +221,10 @@ const lvBar=()=>S.exam?'':`<div class="lv" role="group" aria-label="Mức gợi 
 const ears=z=>`<div class="play"><button data-a="say" data-z="${esc(z)}">Nghe thường</button><button data-a="say" data-slow="1" data-z="${esc(z)}">Nghe chậm</button></div>`;
 const box=(ph,num)=>num?`<input id="ans" type="text" inputmode="${num}" autocomplete="off" aria-label="Câu trả lời" placeholder="${ph}">`:`<textarea id="ans" rows="2" enterkeyhint="done" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Câu trả lời" placeholder="${ph}"></textarea>`;
 const hero=(z,p,v='',to=76)=>{const n=[...z].filter(c=>HAN.test(c)).length||1;return `<div class="hero" style="--hs:${Math.max(36,Math.min(to,Math.floor(290/n)))}px">${rb(z,p)}${v?`<p class="vi">${v}</p>`:''}</div>`};
+const tron=(z,p)=>{const n=[...z].filter(c=>HAN.test(c)).length||1,s=Math.max(36,Math.min(84,Math.floor(300/n)));return `<div class="hero tron" data-z="${esc(z)}" data-p="${esc(p)}" style="--hs:${s}px"><p class="zh" lang="zh-CN">${esc(z)}</p></div><div class="play"><button data-a="hien">Quên rồi, hiện cách đọc</button></div>`};
+// hiện pinyin và Hán Việt cho chữ trơn
+const hien=(e=document)=>{const h=e.querySelector('.tron');if(!h)return;h.className='hero';h.innerHTML=rb(h.dataset.z,h.dataset.p);e.querySelector('[data-a=hien]')?.parentNode.remove()};
+const laTu=q=>mcX(q).k!=='p';
 const check=`<div class="row" style="margin-top:12px"><button class="go" data-a="check">Chấm</button><button class="txt" data-a="giveup">Không biết, xem đáp án</button></div>`;
 const PH='Gõ chữ Hán hoặc pinyin';
 function said(a,lv){return `<div class="said">${lv===3?'<p class="dim">Chỉ nghe. Mức này không hiện chữ.</p>':lv===1?rb(a.z,a.p):`<p class="zh" lang="zh-CN">${esc(a.z)}</p>`}${lv===1?`<p class="vi">${esc(a.v)}</p>`:''}${ears(a.z)}</div>`}
@@ -256,7 +260,7 @@ function ask(q){const lv=S.exam?0:st.h.lv;
   case 'teach':{const x=q.x,e=x.k==='w'&&exOf(x);return `<p class="kind">${q.lab||'Học từ mới'}</p>${hero(x.z,x.p,x.v)}${x.n?`<p class="why">${x.n}</p>`:''}<div class="nut">${ears(x.z)}${recBox(x.z)}</div>${x.k==='c'?`<h3 style="margin-top:18px">Từng từ</h3>${wl(wordsOf([x]))}`:''}${e?`<h3 style="margin-top:18px">Trong câu</h3><div class="list ex">${line(e)}</div>`:''}<button class="go" data-a="next">Tiếp</button>`}
   case 'pat':{const p=q.p;return `<p class="kind">${q.lab||'Học mẫu câu mới'}</p>${hero(p.t.z,p.t.p,p.t.v,40)}<p class="why">${p.n}</p><h3 style="margin-top:20px">Thay chỗ trống, được ${p.s.length} câu</h3><p class="dim">Bấm từng câu để nghe, đọc theo.</p><div class="list ex">${p.s.map(line).join('')}</div>${recBox(p.s[0].z)}<button class="go" data-a="next">Đã hiểu, luyện thôi</button>`}
   case 'voc':return `<p class="kind">${q.lab}</p><h2 style="margin-top:10px">Học ${q.L.length} từ này trước</h2><p class="dim">Bấm từng từ để nghe, đọc theo. ${q.nd?'Mấy câu sắp nghe có những từ này.':'Mẫu câu sắp học dùng mấy từ này.'}</p>${wl(q.L)}<button class="go" data-a="next">Thuộc mặt rồi, tiếp</button>`;
-  case 'mc':{const x=mcX(q);return `<p class="kind">${q.lab||'Nghĩa là gì?'}</p>${hero(x.z,x.p)}${ears(x.z)}<div class="two one mc">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`}
+  case 'mc':{const x=mcX(q);return `<p class="kind">${q.lab||'Nghĩa là gì?'}</p>${laTu(q)?tron(x.z,x.p):hero(x.z,x.p)+ears(x.z)}<div class="two one mc">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`}
   case 'dap':{q.o??=shuf([q.r,...q.x.no]);q.k=q.o.indexOf(q.r);return `<p class="kind">${q.lab}</p>${said(q.x,lv)}<div class="two one mc dap">${q.o.map((id,i)=>`<button data-a="opt" data-i="${i}">${rb(ITEM[id].z,ITEM[id].p,'zc')}</button>`).join('')}</div>${lvBar()}`}
   case 'noi':return `<p class="kind">${q.lab}</p>${said(q.x,lv)}<p class="q">Đáp: ${lc(ITEM[q.id].v)}</p>${box(PH)}${check}${lvBar()}`;
   case 'how':return HOW(q)+'<button class="go" data-a="next">Đã hiểu, nghe thử</button>';
@@ -270,7 +274,7 @@ function ask(q){const lv=S.exam?0:st.h.lv;
   case 'mean':return `<p class="kind">${q.lab||'Nghe một lần, người ta vừa nói gì?'}</p>${q.chu?rb(q.z,q.p):''}${ears(q.z)}<div class="two one">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${o}</button>`).join('')}</div>`;
   case 'tone':return `<p class="kind">Thanh mấy?</p><p class="q">${G.plain(q.p)}</p>${ears(q.z)}<div class="two">${['1 ngang cao','2 đi lên','3 xuống thấp','4 giáng mạnh'].map((o,i)=>`<button data-a="opt" data-i="${i}" style="min-height:72px">${o}</button>`).join('')}</div>`;
   }}
-const autoplay=q=>{const z=q.t==='u'?ITEM[q.id].said.z:q.t==='dict'?q.it.z:q.t==='say'?(S.exam?null:ITEM[q.id].z):q.t==='teach'?q.x.z:q.t==='mc'?mcX(q).z:q.t==='how'||q.t==='voc'?null:q.t==='bt'||q.t==='read'?ITEM[q.id].z:q.t==='tap'&&q.lv===1?ITEM[q.id].z:q.t==='pat'?q.p.s[0].z:q.z;if(z)speak(z)};
+const autoplay=q=>{const z=q.t==='u'?ITEM[q.id].said.z:q.t==='dict'?q.it.z:q.t==='say'?(S.exam?null:ITEM[q.id].z):q.t==='teach'?q.x.z:q.t==='mc'?(laTu(q)?null:mcX(q).z):q.t==='mat'||q.t==='bo'?null:q.t==='how'||q.t==='voc'?null:q.t==='bt'||q.t==='read'?ITEM[q.id].z:q.t==='tap'&&q.lv===1?ITEM[q.id].z:q.t==='pat'?q.p.s[0].z:q.z;if(z)speak(z)};
 function parseNum(r,q){r=r.trim().toLowerCase();if(q.t==='price')return Math.abs(parseFloat(r.replace(',','.').replace(/[^\d.]/g,''))-q.v)<.001;
   if(q.t==='room')return r.replace(/\D/g,'')===q.v;
   let m=r.match(/^(\d{1,2})\s*[:h.,giờ\s-]+\s*(\d{1,2})?/)||r.match(/^(\d{1,2})(\d{2})$/)||r.match(/^(\d{1,2})()$/);if(!m)return false;return (+m[1])%12===q.h%12&&(+(m[2]||0))===q.m}
@@ -302,7 +306,7 @@ function tien(xong){const d=xong?1:0,pc=(x,n)=>n?Math.max(0,Math.min(100,x/n*100
 const veTien=()=>{const e=$('.tien i');if(e)e.style.width=tien(1)[1]+'%'};
 var VIEWS;
 /* xem lại câu trước: giữ nguyên trang đã qua, chỉ để đọc và nghe, không chấm lại. S.rv: vị trí đang xem, null là đang ở câu hiện tại */
-const HOC=['teach','pat','voc','bt','info'],daHoc=L=>L.filter(q=>HOC.includes(q.t)).map(q=>({q}));
+const HOC=['bo','teach','pat','voc','bt','info'],daHoc=L=>L.filter(q=>HOC.includes(q.t)).map(q=>({q}));
 const lay=e=>{const d=document.createElement('div');d.append(...e.childNodes);return d};
 function recFix(e){e.querySelectorAll('.rec').forEach(x=>{const co=clip?.z===x.dataset.z,b=x.querySelector('[data-a=rec]');b.textContent=co?'Ghi lại':'Ghi âm';b.className='';x.querySelectorAll('[data-a=mine],[data-a=ab]').forEach(y=>y.disabled=!co)})}
 function back(){const H=S?.hist||[],i=(S?.rv??H.length)-1;if(i<0)return;
@@ -311,7 +315,7 @@ function back(){const H=S?.hist||[],i=(S?.rv??H.length)-1;if(i<0)return;
 function review(i){hush();rec?.stop();const H=S.hist,h=H[i],k=H.length-i;S.rv=i;
   if(!h.d){h.d=document.createElement('div');h.d.innerHTML=ask(h.q)}
   h.d.querySelectorAll('[data-a=next],[data-a=check],[data-a=giveup],[data-a=mineok],[data-a=imeok],[data-a=imeno],.lv,.tick').forEach(e=>e.remove());
-  h.d.querySelectorAll('button').forEach(b=>{if(!['say','rec','mine','ab'].includes(b.dataset.a))b.disabled=true});h.d.querySelectorAll('input,textarea').forEach(e=>e.readOnly=true);recFix(h.d);
+  hien(h.d);h.d.querySelectorAll('button').forEach(b=>{if(!['say','rec','mine','ab'].includes(b.dataset.a))b.disabled=true});h.d.querySelectorAll('input,textarea').forEach(e=>e.readOnly=true);recFix(h.d);
   const q=$('#q');q.replaceChildren(h.d);q.insertAdjacentHTML('afterbegin','<p class="note">Đang xem lại, không tính điểm.</p>');
   q.insertAdjacentHTML('beforeend',`<p class="row eq xl">${k>1?'<button data-a="fwd">Câu sau ›</button>':''}<button class="go" data-a="live">${S.fin?'Xong, về trang kết quả':'Về câu đang học'}</button></p>`);
   $('[data-a=back]').disabled=!i;$('#cnt').textContent=S.fin?`${i+1}/${H.length}`:`lùi ${k}`;scrollTo(0,0);autoplay(h.q)}
@@ -335,19 +339,30 @@ function part1(n){const q=queue(n);if(!q.length)return finishPart(n,1,'Không c�
     end(){finishPart(n,1,`Hết câu tới hạn: đúng ${S.sum}/${S.cnt} điểm.`)}})}
 /* ---------- phần 2 ---------- */
 // mỗi cụm: học từ → nhận mặt → học mẫu câu → nói thử một câu → gọi lại từ cụm này trộn với câu cụm trước
-const sKey=x=>x.t+':'+(x.t==='voc'?x.L[0].z:x.t==='mc'?x.mid||'='+x.x.z:x.id||x.x?.id||x.p.t.z);
+/* nhóm chữ cùng bộ: sau mỗi cụm từ mới, lấy một bộ mà từ vừa học góp thêm chữ và đã có từ 3 chữ trở lên. Chỉ dùng chữ trong từ đã dạy */
+let BOC;function boCua(n,g){if(!BOC){BOC={};let ds=[],tr={};
+  for(let m=0;m<=6;m++){if(m<2){ds=[];tr={}}const W=words(m),P=days[m].pats,N=NC(m);let pi=0;
+    for(let h=0;h<N;h++){const moi=W.slice(h*4,h*4+4).map(x=>({z:x.z,p:x.p,v:x.v}));for(const e=patAt(h,N,P.length);pi<e;pi++)moi.push(...newW().p[m+'_'+pi]);
+      const cu=ds;ds=[...moi,...ds.filter(x=>!moi.some(y=>y.z===x.z))];let best=null;
+      for(const [b,t,c] of BO.l){const ra=[],ten=new Set();for(const x of ds){const k=[...x.z].find(k=>c.includes(k)&&!ten.has(k));if(k&&!ra.some(y=>y.x===x)){ten.add(k);ra.push({c:k,x,a:BO.a[k]})}}
+        const them=ra.filter(y=>moi.includes(y.x)&&!(tr[b]||[]).includes(y.c)).length;if(ra.length<3||them<(tr[b]?2:1))continue; // bộ đã xem thì đợi thêm 2 chữ mới nhắc lại
+        const d=(tr[b]?0:10)+them*2+Math.min(ra.length,5);if(!best||d>best.d)best={d,b,t,L:ra.slice(0,5)}}
+      if(best){BOC[m+'_'+h]=best;(tr[best.b]??=[]).push(...best.L.map(y=>y.c))}}}}
+  return BOC[n+'_'+g]}
+const sKey=x=>x.t+':'+(x.t==='bo'?x.g:x.t==='voc'?x.L[0].z:x.t==='mc'?x.mid||'='+x.x.z:x.id||x.x?.id||x.p.t.z);
 function steps(n){const W=words(n),P=days[n].pats,N=NC(n),r=[];let pi=0,back=[];
   const mc=(id,L,lab)=>{const v=ITEM[id].v,o=shuf([v,...shuf([...new Set(L.map(y=>y.v))].filter(y=>y!==v)).slice(0,2)]);return {t:'mc',mid:id,o,k:o.indexOf(v),lab}};
   const mw=(x,L,o0,g)=>{const o=shuf([x.v,...shuf([...new Set(L.map(y=>y.v))].filter(v=>v!==x.v)).concat(o0.filter(v=>v!==x.v&&!L.some(y=>y.v===v))).slice(0,2)]);return {t:'mc',x,o,k:o.indexOf(x.v),g}};
   const spare=W.map(x=>x.v);
   for(let g=0;g<N;g++){const c=W.slice(g*4,g*4+4),u=`Cụm ${g+1}/${N}. `,pool=c.length>2?c:W.slice(-4);
     c.forEach((x,i)=>r.push({t:'teach',x,lab:`${u}Học từ mới ${i+1}/${c.length}`}));
-    for(const x of [...c].reverse())r.push(mc(x.id,pool,u+'Nhận mặt: nghĩa là gì?'));
+    for(const x of [...c].reverse())r.push(mc(x.id,pool,u+'Nhận mặt chữ: nghĩa là gì?'));
     const later=[];
     for(const e=patAt(g,N,P.length);pi<e;pi++){const p=P[pi],V=newW().p[n+'_'+pi],pz=p.t.z;
-      for(let i=0;i<V.length;){const left=V.length-i,L=V.slice(i,i+(left>6&&left<9?Math.ceil(left/2):6));i+=L.length;r.push({t:'voc',L,g:pz,lab:u+'Từ dùng trong mẫu câu sắp học'},...shuf(L).map(x=>({...mw(x,L,spare,pz),lab:u+'Nhận mặt: nghĩa là gì?'})))}
+      for(let i=0;i<V.length;){const left=V.length-i,L=V.slice(i,i+(left>6&&left<9?Math.ceil(left/2):6));i+=L.length;r.push({t:'voc',L,g:pz,lab:u+'Từ dùng trong mẫu câu sắp học'},...shuf(L).map(x=>({...mw(x,L,spare,pz),lab:u+'Nhận mặt chữ: nghĩa là gì?'})))}
       r.push({t:'pat',p,lab:u+'Học mẫu câu mới'},mc((p.s[1]||p.s[0]).id,p.s,u+'Câu này nghĩa là gì?'));
       r.push({t:'say',id:p.s[1].id,lab:u+'Dùng mẫu vừa học, nói câu này'});later.push(...p.s.filter((_,i)=>i!==1).map(s=>({t:'say',id:s.id})))}
+    {const b=boCua(n,g);if(b)r.push({t:'bo',b:b.b,ten:b.t,L:b.L,g:n+'_'+g,lab:u+'Nhóm chữ cùng bộ'})}
     // gọi lại sau khi đã học thứ khác: từ của cụm này, câu của cụm trước, trộn lẫn
     r.push(...shuf([...c.map(x=>({t:'say',id:x.id})),...back]).map(x=>({...x,lab:u+(ITEM[x.id].k==='w'?'Nhớ lại: từ này nói sao?':'Nhớ lại mẫu cụm trước')})));back=later}
   r.push(...shuf(back).map(x=>({...x,lab:'Cụm cuối. Nhớ lại, nói câu này'})));
@@ -607,7 +622,7 @@ ${window.CLOUD?.on?acc():''}<h2>Giao diện</h2><div class="lv">${[['','Theo má
 <label for="ra">Tốc độ thường</label><select id="ra">${[[.85,'Hơi chậm'],[1,'Như người thật'],[1.15,'Nhanh, kiểu tài xế vội']].map(([v,t])=>`<option value="${v}" ${+st.set.rate===v?'selected':''}>${t}</option>`).join('')}</select>
 <div class="play"><button data-a="say" data-z="你好，请问地铁站怎么走？">Thử thường</button><button data-a="say" data-slow="1" data-z="你好，请问地铁站怎么走？">Thử chậm</button></div>
 <p class="dim">Không nghe gì: gạt công tắc im lặng, tăng âm lượng. Đừng tải thêm giọng Nâng cao trong iPhone: Safari thường không cho app này dùng giọng tải thêm.</p>
-<h2>Vì sao học kiểu này</h2><div class="why2"><p><b>Tự nhớ ra rồi nói, không đọc lại.</b> Tự kiểm tra và học rải ra là hai cách được chấm cao nhất trong 10 cách học (Dunlosky, 2013).</p><p><b>Gọi lại nhiều buổi.</b> Nhớ đúng một lần ở mỗi buổi trong 3 buổi được 68%, nhớ đúng 3 lần trong một buổi chỉ được 26% (Rawson, 2018).</p><p><b>Ôn trước khi ngủ, gọi lại sáng hôm sau.</b> Nhóm ngủ giữa hai buổi học lại nhanh hơn và gần như không quên sau một tuần (Mazza, 2016).</p><p><b>Mỗi hội thoại đáp 3 lượt liền.</b> Lặp liền một bài giúp nói trôi hơn đổi bài liên tục (Suzuki, 2021).</p><p><b>Đổi kiểu bài liên tục.</b> Bài lặp đi lặp lại là một nguyên nhân gây chán hay gặp nhất khi học ngoại ngữ (Kruk và Pawlak). Nhưng câu sai thì lần sau vẫn phải tự gõ.</p><p><b>Đoán trước khi học.</b> Đoán nghĩa rồi mới xem đáp án giúp nhớ hơn, kể cả khi đoán sai.</p><p><b>Đua với chính mình.</b> Kỷ lục cá nhân giúp cố gắng hơn mà không phải so với ai. App không đếm chuỗi ngày: đứt chuỗi hay làm người ta bỏ luôn (Silverman, 2023).</p></div>
+<h2>Vì sao học kiểu này</h2><div class="why2"><p><b>Tự nhớ ra rồi nói, không đọc lại.</b> Tự kiểm tra và học rải ra là hai cách được chấm cao nhất trong 10 cách học (Dunlosky, 2013).</p><p><b>Gọi lại nhiều buổi.</b> Nhớ đúng một lần ở mỗi buổi trong 3 buổi được 68%, nhớ đúng 3 lần trong một buổi chỉ được 26% (Rawson, 2018).</p><p><b>Ôn trước khi ngủ, gọi lại sáng hôm sau.</b> Nhóm ngủ giữa hai buổi học lại nhanh hơn và gần như không quên sau một tuần (Mazza, 2016).</p><p><b>Mỗi hội thoại đáp 3 lượt liền.</b> Lặp liền một bài giúp nói trôi hơn đổi bài liên tục (Suzuki, 2021).</p><p><b>Đổi kiểu bài liên tục.</b> Bài lặp đi lặp lại là một nguyên nhân gây chán hay gặp nhất khi học ngoại ngữ (Kruk và Pawlak). Nhưng câu sai thì lần sau vẫn phải tự gõ.</p><p><b>Nhận chữ không có pinyin, gom chữ cùng bộ.</b> Người mới học các chữ chung bộ gần nhau thì nhớ tốt hơn học rải rác (Xu, 2014). Nhớ ra rồi mới xem đáp án giúp nhớ mặt chữ hơn xem lại (Kang, 2010).</p><p><b>Đoán trước khi học.</b> Đoán nghĩa rồi mới xem đáp án giúp nhớ hơn, kể cả khi đoán sai.</p><p><b>Đua với chính mình.</b> Kỷ lục cá nhân giúp cố gắng hơn mà không phải so với ai. App không đếm chuỗi ngày: đứt chuỗi hay làm người ta bỏ luôn (Silverman, 2023).</p></div>
 <h2>Trả lời bằng miệng</h2><p>Thêm bàn phím Tiếng Trung giản thể, bấm micro trên bàn phím rồi nói. iPhone nghe ra chữ nào thì app chấm chữ đó. Máy nghe ra đúng câu là dấu hiệu tốt, nhưng không phải điểm phát âm.</p>
 <h2>Dữ liệu dự phòng</h2><p class="dim">${sync}</p><div class="row eq"><button data-a="export">Xuất file</button><button data-a="copy">Chép dữ liệu</button></div>
 <label for="imf">Nhập từ file</label><input id="imf" type="file" accept=".json,application/json"><label for="imt">Hoặc dán dữ liệu đã chép</label><textarea id="imt" rows="3"></textarea><p><button data-a="import">Nhập, gộp với tiến độ hiện có</button></p>
@@ -633,10 +648,11 @@ const ACT={
  next:()=>next(),back,live,fwd:()=>S.rv+1<S.hist.length?review(S.rv+1):live(),check:()=>{const v=$('#ans').value;if(!v.trim())return toast('Gõ câu trả lời đã.');grade(v)},
  giveup:()=>{const q=S.q,x=q.t==='dict'||q.vt==='dict'?q.it:ITEM[q.id];if(x)finish({s:0,tags:['word'],m:'Chưa nhớ thì xem, nói theo hai lần. Câu này sẽ quay lại.'},x,'');else grade('')},
  opt:b=>{if(S.part==='bd'){const i=+b.dataset.i;if(i!==S.q.k)b.classList.add('n');return bans(i===S.q.k,'',i===S.q.k?'':'Bạn chọn: '+S.q.o[i]+'.')}const q=S.q,i=+b.dataset.i,k=q.t==='pair'?q.i:q.k,ok=i===k;document.querySelectorAll('.two button').forEach((e,j)=>{e.disabled=true;if(j===k)e.className='y';else if(j===i)e.className='n'});
-   if(q.t==='mc'){if(!ok)return finish({s:0,tags:['word'],m:'Bạn chọn: '+q.o[i]+'. Nghe lại, đọc theo hai lần.'},mcX(q),'');S.sum++;S.cnt++;S.log.push([q,1,[]]);setTimeout(()=>{if(S.q===q&&view.n==='lesson')next()},auto);return}
+   if(q.t==='mc'){if(!ok)return finish({s:0,tags:['word'],m:'Bạn chọn: '+q.o[i]+'. Nghe lại, đọc theo hai lần.'},mcX(q),'');S.sum++;S.cnt++;S.log.push([q,1,[]]);veTien();const w=n=>new Promise(r=>setTimeout(r,n)),doc=laTu(q)&&auto;if(laTu(q))hien();Promise.all([w(auto),doc&&Promise.race([speak(mcX(q).z),w(2200)])]).then(()=>{if(S.q===q&&view.n==='lesson')next()});return}
    if(q.t==='dap'){const x={...ITEM[q.r],n:''};if(!ok)return finish({s:0,tags:['ear'],m:`Họ nói: ${q.x.v} Bạn đáp: ${ITEM[q.o[i]].v} Câu hợp là câu dưới đây.`},x,'');S.sum++;S.cnt++;S.log.push([q,1,[]]);const w=n=>new Promise(r=>setTimeout(r,n));Promise.all([w(auto),auto&&Promise.race([speak(x.z),w(4000)])]).then(()=>{if(S.q===q&&view.n==='lesson')next()});return}
-   if(['tai','trong','loi','du'].includes(q.t)){const o=q.o[i],x=q.t==='du'?{z:q.z,p:'',v:q.v.toLocaleString('vi')+' tệ'}:q.t==='trong'?{z:q.sz,p:q.sp,v:q.v}:{...ITEM[q.id],n:''};return finish({s:ok?1:0,tags:ok?[]:[q.t==='du'?'price':q.t==='tai'?'ear':'word'],m:q.t==='du'?`Giá ${x.v}, ví có ${q.co.toLocaleString('vi')} tệ.`:ok?'':q.t==='loi'?`Từ sai là ${q.o[q.k][0]}.`:`Bạn chọn ${o[0]}${o[2]?': '+o[2]:''}.`},x,'')}
+   if(['tai','trong','loi','du','mat'].includes(q.t)){const o=q.o[i],x=q.t==='du'?{z:q.z,p:'',v:q.v.toLocaleString('vi')+' tệ'}:q.t==='trong'?{z:q.sz,p:q.sp,v:q.v}:{...ITEM[q.id],n:''};return finish({s:ok?1:0,tags:ok?[]:[q.t==='du'?'price':q.t==='tai'?'ear':'word'],m:q.t==='du'?`Giá ${x.v}, ví có ${q.co.toLocaleString('vi')} tệ.`:ok?'':q.t==='loi'?`Từ sai là ${q.o[q.k][0]}.`:`Bạn chọn ${o[0]}${o[2]?': '+o[2]:''}.`},x,'')}
    const t=q.t==='read'?'bm':q.t==='mean'?'ear':q.t==='tone'?'tone':pairTag(q),x=q.t==='read'?ITEM[q.id]:q.t==='tone'||q.t==='mean'?{z:q.z,p:q.p,v:q.v||''}:{z:q.o[k][0],p:q.o[k][1],v:q.o[k][2]};finish({s:ok?1:0,tags:ok?[]:[t],m:ok?'':TG[t][1]},x,'')},
+ hien:()=>{const z=$('.tron')?.dataset.z;hien();if(z)speak(z)},
  say:b=>speak(b.dataset.z,b.dataset.slow),rec:record,mine,ab:b=>ab(b.closest('.rec').dataset.z),
  lv:b=>{st.h.lv=+b.dataset.n;st.h.w=[];save();if(view.n==='lesson'){S.q.chips=null;draw()}else render()},
  mineok:b=>{const {raw,r}=S.res,id=S.q.id;(st.x[id]??=[]).push(raw);S.sum+=1-r.s;S.log.at(-1)[1]=1;const ms=day(S.day).miss;if(ms?.[id])ms[id]--;for(const t of r.tags)if(st.e[t])st.e[t].n=Math.max(0,st.e[t].n-1);const o=st.s[id];st.s[id]=[2,NOW()+GAP[2],NOW(),o[3]+1,Math.max(0,o[4]-1)];save();b.remove();toast('Đã ghi nhận, lần sau câu này tính đúng.')},
@@ -666,7 +682,7 @@ const ACT={
 /* ---------- đổi kiểu bài ----------
    Cùng một câu cần nhớ nhưng hỏi bằng nhiều cách. Tự gõ vẫn là kiểu chính; câu nào sai thì lần sau luôn phải tự gõ.
    Kiểu chọn đáp án dễ hơn tự nhớ, nên đúng thì chỉ giữ tới ô 2 của lịch ôn, không tính là đã thuộc. */
-const NHE=['tai','trong','loi','xep'],VARY=[1,2,7,8],PATOF={};for(const d of days)for(const p of d.pats)for(const x of p.s)PATOF[x.id]=p;
+const NHE=['tai','trong','loi','xep','mat'],VARY=[1,2,7,8],PATOF={};for(const d of days)for(const p of d.pats)for(const x of p.s)PATOF[x.id]=p;
 const J=w=>w.map(a=>a[0]).join('');
 const knownW=()=>Object.keys(st.s).map(i=>ITEM[i]).filter(x=>x?.k==='w');
 // từ đã học cùng ngày, dùng làm đáp án nhiễu: không lôi từ chưa dạy ra
@@ -677,6 +693,7 @@ function slot(x){const P=PATOF[x.id];if(!P)return null;const O=P.s.filter(y=>y.i
 const near=(L,x)=>shuf(L).sort((a,b)=>Math.abs(a.z.length-x.z.length)-Math.abs(b.z.length-x.z.length));
 function make(f,x){const base={id:x.id,x:null,z:null};
   if(f==='tai'){const L=near(learnedW(x),x).slice(0,2);if(L.length<2)return null;const o=shuf([x,...L]);return {...base,z:x.z,o:o.map(y=>[y.z,y.p,y.v]),k:o.indexOf(x)}}
+  if(f==='mat'){const L=near(learnedW(x),x).slice(0,2);if(L.length<2)return null;const o=shuf([x,...L]);return {...base,o:o.map(y=>[y.v]),k:o.indexOf(x)}}
   if(f==='trong'){let w,i,alt,v,p,z;if(x.k==='w'){const e=exOf(x);if(!e)return null;i=e.w.findIndex(a=>a[0]===x.z);if(i<0)return null;({w,v,p,z}=e);alt=near(learnedW(x),x).filter(y=>!w.some(a=>a[0]===y.z)).slice(0,2).map(y=>[y.z,y.p])}
     else{const s=slot(x);if(!s)return null;({w,v,p,z}=x);i=s.i;alt=shuf(s.alt).slice(0,2)}
     if(alt.length<2)return null;const o=shuf([w[i],...alt]);return {...base,w,i,v,sz:z,sp:p,o,k:o.indexOf(w[i])}}
@@ -686,7 +703,7 @@ function vary(q){if(!q||S.exam||q.re||q.turn)return q;
   if(q.t==='dict'&&S.part===3&&q.it.w&&Math.random()<.45){const m=make('xep',{...q.it,id:null});return m?{...q,...m,id:q.id,t:'xep',vt:'dict'}:q}
   if(q.t==='price'&&S.part===3&&q.v&&Math.random()<.4){const N=[5,10,20,50,100,150,200,300,500,1000,2000,5000,10000],lo=N.filter(n=>n<q.v).pop(),hi=N.find(n=>n>q.v),co=Math.random()<.5&&lo?lo:hi;return {t:'du',z:q.z,v:q.v,co,o:['Đủ','Không đủ'],k:co>=q.v?0:1}}
   if(q.t!=='say'||!VARY.includes(S.part)||S.sai?.[q.id]||S.part===7&&day(S.day).miss?.[q.id])return q; // câu đã sai thì phải tự gõ
-  const x=ITEM[q.id],F=S.kieu??=[],nhe=x.k==='w'?['tai','trong']:x.k==='p'?['xep','trong','loi']:[],last=F.slice(-2);
+  const x=ITEM[q.id],F=S.kieu??=[],nhe=x.k==='w'?['tai','trong','mat']:x.k==='p'?['xep','trong','loi']:[],last=F.slice(-2);
   let f='say';if(nhe.length&&(Math.random()<.45||last.length>1&&last.every(y=>y==='say')))f=pick(nhe.filter(y=>y!==last.at(-1)));
   const m=f!=='say'&&make(f,x);F.push(m?f:'say');if(!m)return q;
   return {...q,...m,t:f,vt:'say',lab0:q.lab,lab:(q.lab||'').match(/^Cụm [^.]*\. /)?.[0]||''}}
@@ -705,6 +722,8 @@ function lay1(){if(S.pend){const q=S.pend;S.pend=null;return q}const g=giaiLao()
 const bo='<button class="txt" data-a="next">Bỏ qua</button>';
 const ask2=ask;ask=q=>{const lv=st.h.lv,kd=t=>`<p class="kind">${q.lab||''}${t}</p>`,tile=(a,d)=>`<button ${d} class="tk">${lv===1?rb(a[0],a[1],'zc'):`<span class="zc1" lang="zh-CN">${esc(a[0])}</span>`}</button>`;let h;
   switch(q.t){
+  case 'mat':{const x=ITEM[q.id];h=`${kd('Nhận mặt chữ: nghĩa là gì?')}${tron(x.z,x.p)}<div class="two one">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}">${esc(o[0])}</button>`).join('')}</div>`;break}
+  case 'bo':h=`${kd('')}<div class="hero bo"><p class="zh" lang="zh-CN">${q.b}</p><p class="vi">Bộ này gợi nghĩa: ${q.ten}</p></div><div class="list bol">${q.L.map(({c,x,a})=>`<button data-a="say" data-z="${esc(x.z)}"><b lang="zh-CN">${c}</b><span>${rb(x.z,x.p,'zc')}</span><span>${esc(x.v)}${a?`<small>Gợi âm: ${a[0]} ${a[1]}</small>`:''}</span></button>`).join('')}</div><button class="go" data-a="next">Tiếp</button>`;break;
   case 'tai':h=`${kd('Nghe, rồi chọn đúng chữ')}${ears(q.z)}<div class="two one">${q.o.map((o,i)=>`<button data-a="opt" data-i="${i}" class="tc"><span class="zc1" lang="zh-CN">${esc(o[0])}</span></button>`).join('')}</div>`;break;
   case 'trong':h=`${kd('Điền chỗ trống')}<p class="q">${esc(q.v)}</p><div class="cau">${q.w.map((a,j)=>j===q.i?'<span class="lo">？</span>':rb(a[0],a[1],'zc')).join('')}</div><div class="two one">${q.o.map((a,i)=>`<button data-a="opt" data-i="${i}" class="tc">${rb(a[0],a[1],'zc')}</button>`).join('')}</div>`;break;
   case 'loi':h=`${kd('Bắt lỗi: một từ trong câu bị tráo. Chạm vào từ sai.')}<p class="q">Ý muốn nói: ${esc(q.v)}</p><div class="two tks">${q.o.map((a,i)=>`<button data-a="opt" data-i="${i}" class="tk">${rb(a[0],a[1],'zc')}</button>`).join('')}</div>`;break;
