@@ -163,6 +163,11 @@ const dueN=n=>queue(n).length;
 const say=id=>ITEM[id]&&{t:{u:'u',b:'read'}[ITEM[id].k]||'say',id};
 
 /* ---------- bài nghe tự sinh ---------- */
+// câu ghép số: [chữ Hán, pinyin, nghĩa], X là chỗ điền số. 一 trước 百, 千 đọc yì, trước 刻 đọc yí, còn lại yī
+const SOPY={零:'líng',一:'yī',二:'èr',两:'liǎng',三:'sān',四:'sì',五:'wǔ',六:'liù',七:'qī',八:'bā',九:'jiǔ',十:'shí',百:'bǎi',千:'qiān',万:'wàn',幺:'yāo',块:'kuài',点:'diǎn',半:'bàn',刻:'kè',差:'chà',分:'fēn'};
+const soPy=z=>[...z].map((c,i)=>c==='一'&&/[百千]/.test(z[i+1]||'')?'yì':c==='一'&&z[i+1]==='刻'?'yí':SOPY[c]).join(' ');
+const ghep=(L,z,v)=>{const a=pick(L),hoa=t=>t[0].toUpperCase()+t.slice(1);return {z:a[0].replace('X',z),p:hoa(a[1].replace('X',soPy(z))),vi:hoa(a[2].replace('X',v)),c:z}};
+const te=v=>v.toLocaleString('vi')+' tệ';
 function price(){const k=rnd(1,8);let v,z;
   if(k===1){v=pick([12,20]);z=G.num(v)+'块'}
   else if(k===2){const h=rnd(1,9),t=rnd(2,9);v=h*100+t*10;z=G.num(h*100)+(Math.random()<.7?G.num(t):G.num(t*10)+'块')}
@@ -171,13 +176,13 @@ function price(){const k=rnd(1,8);let v,z;
   else if(k===5){const t=rnd(1,9),h=rnd(2,9);v=t*1000+h*100;z=G.num(t*1000)+G.num(h)}
   else if(k===6){v=pick([13,30,14,40,15,50,16,60,18,80]);z=G.num(v)+'块'}
   else {v=rnd(21,999);z=(v===2?'两':G.num(v))+'块'}
-  return {t:'price',v,z:pick(['一共X。','X，扫这里。','这个X。','收您X。','便宜一点，X吧。']).replace('X',z),c:z}}
+  return {t:'price',v,...ghep([['一共X。','yígòng X.','Tổng cộng X.'],['X，扫这里。','X, sǎo zhèlǐ.','X, quét ở đây.'],['这个X。','zhège X.','Cái này X.'],['收您X。','shōu nín X.','Thu của bạn X.'],['便宜一点，X吧。','piányi yìdiǎn, X ba.','Bớt một chút, X nhé.']],z,te(v))}}
 function time(){const h=rnd(1,12),H=h===2?'两':G.num(h),k=rnd(1,6);let m,z;
-  if(k===1){m=30;z=H+'点半'}else if(k===2){m=15;z=H+'点一刻'}else if(k===3){m=pick([5,10]);const nx=h;z='差'+G.num(m)+'分'+H+'点';m=60-m;return {t:'time',h:nx===1?12:nx-1,m,z:wrapT(z),c:z}}
+  if(k===1){m=30;z=H+'点半'}else if(k===2){m=15;z=H+'点一刻'}else if(k===3){m=pick([5,10]);const nx=h;z='差'+G.num(m)+'分'+H+'点';const ph=m;m=60-m;const g=nx===1?12:nx-1;return {t:'time',h:g,m,...wrapT(z,`${gio(g,m)} (${nx} giờ kém ${ph})`)}}
   else if(k===4){m=0;z=H+'点'}else if(k===5){m=pick([10,20,40,50,12]);z=H+'点'+G.num(m)}else{m=45;z=H+'点三刻'}
-  return {t:'time',h,m,z:wrapT(z),c:z}}
-const wrapT=z=>pick(['我们X见。','X开门。','现在X。','X出发，别晚了。','航班改到X。']).replace('X',z);
-function room(){const f=rnd(2,28),r=rnd(1,28),v=''+f+String(r).padStart(2,'0');const z=[...v].map(c=>c==='1'?'幺':G.num(+c)).join('');return {t:'room',v,z:pick(['您的房间是X。','X号房。','尾号X，对吗？']).replace('X',z),c:z}}
+  return {t:'time',h,m,...wrapT(z,gio(h,m))}}
+const gio=(h,m)=>h+':'+String(m).padStart(2,'0'),wrapT=(z,v)=>ghep([['我们X见。','wǒmen X jiàn.','Mình gặp nhau lúc X.'],['X开门。','X kāimén.','X mở cửa.'],['现在X。','xiànzài X.','Bây giờ là X.'],['X出发，别晚了。','X chūfā, bié wǎn le.','X xuất phát, đừng trễ nhé.'],['航班改到X。','hángbān gǎi dào X.','Chuyến bay đổi sang X.']],z,v);
+function room(){const f=rnd(2,28),r=rnd(1,28),v=''+f+String(r).padStart(2,'0');const z=[...v].map(c=>c==='1'?'幺':G.num(+c)).join('');return {t:'room',v,...ghep([['您的房间是X。','nín de fángjiān shì X.','Phòng của bạn là X.'],['X号房。','X hào fáng.','Phòng số X.'],['尾号X，对吗？','wěihào X, duì ma?','Số đuôi X, đúng không?']],z,v)}}
 function pair(only){const [g,o]=pick(only?pairs.filter(p=>p[0]===only):pairs.filter(p=>p[0]!=='Thanh điệu')),i=rnd(0,1);return {t:'pair',g,o,i,z:o[i][0]}}
 const TONES='āēīōūǖ|áéíóúǘ|ǎěǐǒǔǚ|àèìòùǜ'.split('|');
 const toneOf=o=>TONES.findIndex(s=>[...o[1]].some(c=>s.includes(c)));
@@ -281,7 +286,7 @@ function parseNum(r,q){r=r.trim().toLowerCase();if(q.t==='price')return Math.abs
 function grade(raw){const q=S.q;let r,x;
   if(q.t==='say'||q.t==='dict'||q.t==='noi'){x=q.t==='dict'?q.it:ITEM[q.id];r=G.sentence(raw,{z:x.z,a:q.t==='dict'?[]:[...(x.a||[]),...(q.x?.a||[]),...(st.x[q.id]||[])],n:x.n})}
   else if(q.t==='u'){x=ITEM[q.id];r=G.reply(raw,{z:x.z,a:[...x.a,...(st.x[q.id]||[])],k:x.ks})}
-  else{const ok=parseNum(raw,q);x={z:q.z,p:'',v:q.t==='price'?q.v+' tệ':q.t==='time'?q.h+':'+String(q.m).padStart(2,'0'):q.v};
+  else{const ok=parseNum(raw,q);x={z:q.z,p:q.p,v:q.vi};
     const n=raw.replace(/\D/g,''),c1220=q.v===12&&n==='20'||q.v===20&&n==='12';const tg=c1220?'12-20':q.t==='room'?'num':q.t;r=ok?{s:1,tags:[],m:''}:{s:0,tags:[tg],m:TG[tg][1]}}
   finish(r,x,raw)}
 function finish(r,x,raw){const q=S.q;S.res={r,x,raw};
@@ -298,7 +303,9 @@ function showRes(){const {r,x,raw}=S.res,q=S.q,c=r.s===1?'s1':r.s?'s5':'s0',h=r.
   const el=document.createElement('div');el.className='res '+c;el.innerHTML=`<h3>${h}</h3>${r.m||n?`<p class="why">${esc(r.m)}${n}</p>`:''}${raw&&r.s<1?`<p class="you">Bạn: ${esc(raw)}</p>`:''}
   ${rb(x.z,x.p)}<p class="vi">${esc(x.v)}</p>${['pair','tone','mean','mc','dap'].includes(q.t)?(['mean','mc','dap'].includes(q.t)?ears(x.z):q.t==='pair'?`<div class="play">${q.o.map(o=>`<button data-a="say" data-z="${o[0]}">Nghe ${o[1]}</button>`).join('')}</div>`:''):LISTEN.includes(q.t)||q.t==='read'?ears(x.z):`<div class="nut">${ears(x.z)}${recBox(x.z)}</div>`}
   ${r.s<1&&q.id&&raw&&ITEM[q.id]&&q.t!=='dict'&&!q.vt&&!S.exam?`<button class="txt" data-a="mineok">Câu của tôi cũng đúng, tính điểm</button>`:''}<button class="go" data-a="next">Tiếp</button>`;
-  document.querySelectorAll('#q>.tip,#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);$('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
+  document.querySelectorAll('#q>.tip,#q>.chips,#q>.row,#q>.lv,#q>.play').forEach(e=>e.hidden=true);
+  const nghe=q.t==='u'?ITEM[q.id].said:['dap','noi'].includes(q.t)?q.x:null,o=nghe&&$('#q>.said:not(.past)');if(o)o.outerHTML=said(nghe,1); // trả lời xong thì mở câu người kia nói
+  $('#q').append(el);el.scrollIntoView({block:'start',behavior:'smooth'})}
 VIEWS={home,lesson:()=>{const p=S.slot||S.part;return `<div class="lesson"><div class="row"><span class="nav2"><button data-a="quit">Nghỉ</button>${S.exam?'':`<button data-a="back" aria-label="Quay lại câu trước" ${S.hist?.length?'':'disabled'}>‹ Trước</button>`}</span><b id="cnt">${tien()[0]}</b><span class="dim" id="clock">${S.exam?'':clock(secs(S.day,p))}</span></div><div class="bar tien"><i style="width:${tien()[1]}%"></i></div></div><div id="q"></div>`}};
 /* chữ và % cho thanh tiến độ. xong: câu đang hiện đã trả lời */
 function tien(xong){const d=xong?1:0,pc=(x,n)=>n?Math.max(0,Math.min(100,x/n*100)):0;if(S.exam)return [`Câu ${Math.min(S.i,S.n)}/${S.n}`,pc(S.i-1+d,S.n)];if(S.tien)return S.tien(d);
@@ -650,7 +657,7 @@ const ACT={
  opt:b=>{if(S.part==='bd'){const i=+b.dataset.i;if(i!==S.q.k)b.classList.add('n');return bans(i===S.q.k,'',i===S.q.k?'':'Bạn chọn: '+S.q.o[i]+'.')}const q=S.q,i=+b.dataset.i,k=q.t==='pair'?q.i:q.k,ok=i===k;document.querySelectorAll('.two button').forEach((e,j)=>{e.disabled=true;if(j===k)e.className='y';else if(j===i)e.className='n'});
    if(q.t==='mc'){if(!ok)return finish({s:0,tags:['word'],m:'Bạn chọn: '+q.o[i]+'. Nghe lại, đọc theo hai lần.'},mcX(q),'');S.sum++;S.cnt++;S.log.push([q,1,[]]);veTien();const w=n=>new Promise(r=>setTimeout(r,n)),doc=laTu(q)&&auto;if(laTu(q))hien();Promise.all([w(auto),doc&&Promise.race([speak(mcX(q).z),w(2200)])]).then(()=>{if(S.q===q&&view.n==='lesson')next()});return}
    if(q.t==='dap'){const x={...ITEM[q.r],n:''};if(!ok)return finish({s:0,tags:['ear'],m:`Họ nói: ${q.x.v} Bạn đáp: ${ITEM[q.o[i]].v} Câu hợp là câu dưới đây.`},x,'');S.sum++;S.cnt++;S.log.push([q,1,[]]);const w=n=>new Promise(r=>setTimeout(r,n));Promise.all([w(auto),auto&&Promise.race([speak(x.z),w(4000)])]).then(()=>{if(S.q===q&&view.n==='lesson')next()});return}
-   if(['tai','trong','loi','du','mat'].includes(q.t)){const o=q.o[i],x=q.t==='du'?{z:q.z,p:'',v:q.v.toLocaleString('vi')+' tệ'}:q.t==='trong'?{z:q.sz,p:q.sp,v:q.v}:{...ITEM[q.id],n:''};return finish({s:ok?1:0,tags:ok?[]:[q.t==='du'?'price':q.t==='tai'?'ear':'word'],m:q.t==='du'?`Giá ${x.v}, ví có ${q.co.toLocaleString('vi')} tệ.`:ok?'':q.t==='loi'?`Từ sai là ${q.o[q.k][0]}.`:`Bạn chọn ${o[0]}${o[2]?': '+o[2]:''}.`},x,'')}
+   if(['tai','trong','loi','du','mat'].includes(q.t)){const o=q.o[i],x=q.t==='du'?{z:q.z,p:q.p,v:q.vi}:q.t==='trong'?{z:q.sz,p:q.sp,v:q.v}:{...ITEM[q.id],n:''};return finish({s:ok?1:0,tags:ok?[]:[q.t==='du'?'price':q.t==='tai'?'ear':'word'],m:q.t==='du'?`Giá ${te(q.v)}, ví có ${q.co.toLocaleString('vi')} tệ.`:ok?'':q.t==='loi'?`Từ sai là ${q.o[q.k][0]}.`:`Bạn chọn ${o[0]}${o[2]?': '+o[2]:''}.`},x,'')}
    const t=q.t==='read'?'bm':q.t==='mean'?'ear':q.t==='tone'?'tone':pairTag(q),x=q.t==='read'?ITEM[q.id]:q.t==='tone'||q.t==='mean'?{z:q.z,p:q.p,v:q.v||''}:{z:q.o[k][0],p:q.o[k][1],v:q.o[k][2]};finish({s:ok?1:0,tags:ok?[]:[t],m:ok?'':TG[t][1]},x,'')},
  hien:()=>{const z=$('.tron')?.dataset.z;hien();if(z)speak(z)},
  say:b=>speak(b.dataset.z,b.dataset.slow),rec:record,mine,ab:b=>ab(b.closest('.rec').dataset.z),
@@ -701,7 +708,7 @@ function make(f,x){const base={id:x.id,x:null,z:null};
   if(f==='xep'){if(x.w.length<3)return null;const s=x.id&&slot(x),o=mix(x.w);if(s)o.splice(rnd(0,o.length),0,pick(s.alt));return {...base,z:x.z,o,du:s?1:0,sel:[]}}}
 function vary(q){if(!q||S.exam||q.re||q.turn)return q;
   if(q.t==='dict'&&S.part===3&&q.it.w&&Math.random()<.45){const m=make('xep',{...q.it,id:null});return m?{...q,...m,id:q.id,t:'xep',vt:'dict'}:q}
-  if(q.t==='price'&&S.part===3&&q.v&&Math.random()<.4){const N=[5,10,20,50,100,150,200,300,500,1000,2000,5000,10000],lo=N.filter(n=>n<q.v).pop(),hi=N.find(n=>n>q.v),co=Math.random()<.5&&lo?lo:hi;return {t:'du',z:q.z,v:q.v,co,o:['Đủ','Không đủ'],k:co>=q.v?0:1}}
+  if(q.t==='price'&&S.part===3&&q.v&&Math.random()<.4){const N=[5,10,20,50,100,150,200,300,500,1000,2000,5000,10000],lo=N.filter(n=>n<q.v).pop(),hi=N.find(n=>n>q.v),co=Math.random()<.5&&lo?lo:hi;return {t:'du',z:q.z,p:q.p,vi:q.vi,v:q.v,co,o:['Đủ','Không đủ'],k:co>=q.v?0:1}}
   if(q.t!=='say'||!VARY.includes(S.part)||S.sai?.[q.id]||S.part===7&&day(S.day).miss?.[q.id])return q; // câu đã sai thì phải tự gõ
   const x=ITEM[q.id],F=S.kieu??=[],nhe=x.k==='w'?['tai','trong','mat']:x.k==='p'?['xep','trong','loi']:[],last=F.slice(-2);
   let f='say';if(nhe.length&&(Math.random()<.45||last.length>1&&last.every(y=>y==='say')))f=pick(nhe.filter(y=>y!==last.at(-1)));
@@ -772,7 +779,7 @@ function trSteps(n){const T=TRUYEN[n],K=daGap(),r=[],id=z=>CAU[z].id,truoc=TRUYE
     if(b.m==='c')r.push({t:'dap',ke,z:N.z,x,r:R.id,lab:'Bạn đáp câu nào?'});
     else if(b.m==='g')r.push({t:'noi',ke,id:R.id,z:N.z,x,lab:'Nghe rồi tự đáp'});
     else if(b.m==='s')r.push({t:'say',ke,id:R.id,lab:'Tới lượt bạn nói'});
-    else if(b.m==='so')r.push({t:'room',ke,z:b.n,v:b.v});
+    else if(b.m==='so')r.push({t:'room',ke,z:b.n,p:b.p,vi:b.vi,v:b.v});
     else{const o=shuf([N.v,...shuf([...new Set(H.map(y=>y.v))].filter(v=>v!==N.v)).slice(0,2)]);r.push({t:'mean',ke,z:N.z,p:N.p,v:N.v,o,k:o.indexOf(N.v),chu:b.chu,lab:b.chu?'Mẩu giấy viết gì?':'Người ta vừa nói gì?'})}}
   r.push(T.q?{t:'tdoan',n,h:T.h,q:T.q,o:T.o}:{t:'info',h:`<h2>Hết</h2><p class="ke">${esc(T.h)}</p>`});return r}
 function truyen(n){const all=trSteps(n),d=day(n);let i=0;

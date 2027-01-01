@@ -35,7 +35,7 @@ window.TRUYEN={1:{t:'Chiếc vali lạ',b:[
  {k:'Bạn nảy ra một ý: giả làm khách tới trả hàng, rồi đặt hộp trà của mình lên quầy.',r:'我想退货。',m:'s'},
  {n:'什么时候买的？小票带了吗？',r:'昨天买的，小票在这儿。',m:'c',x:['芒果多少钱一斤？','我穿L号，喜欢短的。']},
  {k:'Bạn chìa đại tờ hoá đơn quán mì. Cô ấy chẳng buồn nhìn.',n:'我们不退钱，只能换。',r:'我想换一个。',m:'g'},
- {k:'Cô ấy mở hộp ra kiểm tra rồi khựng lại. Dưới lớp trà là một tấm thẻ phòng khách sạn. Ông chủ từ trong bước ra, đọc số trên thẻ.',n:'您的房间是幺二零八。',m:'so',v:'1208'}],
+ {k:'Cô ấy mở hộp ra kiểm tra rồi khựng lại. Dưới lớp trà là một tấm thẻ phòng khách sạn. Ông chủ từ trong bước ra, đọc số trên thẻ.',n:'您的房间是幺二零八。',p:'Nín de fángjiān shì yāo èr líng bā.',vi:'Phòng của bạn là 1208.',m:'so',v:'1208'}],
  h:'Ông chủ đẩy tấm thẻ về phía bạn: "Hai mươi năm rồi mới có người mang cái hộp này quay lại. Cậu lên phòng đó đi."',q:'Trong phòng 1208 có gì?',o:['Người phụ nữ kéo vali','Một bí mật của ông chủ','Phòng trống']},
 5:{t:'Phòng 1208',b:[
  {k:'Bạn tới khách sạn. Lễ tân mỉm cười.',n:'您好，办入住吗？有没有预订？',r:'对，办入住，我在网上订了一个房间。',m:'c',x:['我肚子疼，从昨天晚上开始的。','我没赶上车，想改签。']},
